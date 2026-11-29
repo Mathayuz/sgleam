@@ -225,6 +225,19 @@ fn add_sgleam(ctx: &Ctx) -> Result<()> {
         set_fn(&sgleam, "wait_event", crate::host::wait_event)?;
         set_fn(&sgleam, "draw_svg", crate::host::draw_svg)?;
         set_fn(&sgleam, "get_key_event", crate::host::get_key_event)?;
+        set_fn(
+            &sgleam,
+            "http_request",
+            |method: String, url: String, content_type: String, content: String, has_body: bool| {
+                List(crate::host::http_request(
+                    method,
+                    url,
+                    content_type,
+                    content,
+                    has_body,
+                ))
+            },
+        )?;
     }
     set_fn(&sgleam, "text_metrics", |text: String, font_css: String| {
         List(text_metrics(text, font_css))

@@ -1,0 +1,415 @@
+%% Baseado no modelo abnTeX2 (abntex2-modelo-trabalho-academico.tex, v-1.9.7)
+%% e no TCC de Lucas Wolschick (2024).
+
+\documentclass[
+	% -- opções da classe memoir --
+	12pt,				% tamanho da fonte
+	openright,			% capítulos começam em pág ímpar (insere página vazia caso preciso)
+	oneside,			% para impressão em recto e verso. Oposto a oneside
+	a4paper,			% tamanho do papel.
+	% -- opções do pacote babel --
+	english,			% idioma adicional para hifenização
+	brazil,				% o último idioma é o principal do documento
+	article
+	]{abntex2}
+
+% ---
+% Pacotes básicos
+% ---
+\usepackage{float}
+\usepackage{listings, listings-rust, listings-gleam}
+\usepackage{multicol}
+\usepackage{multirow}
+
+\usepackage{lmodern}			% Usa a fonte Latin Modern
+\usepackage[T1]{fontenc}		% Selecao de codigos de fonte.
+\usepackage[utf8]{inputenc}		% Codificacao do documento (conversão automática dos acentos)
+\usepackage{indentfirst}		% Indenta o primeiro parágrafo de cada seção.
+\usepackage{xcolor}				% Controle das cores
+\definecolor{corPendente}{RGB}{170,35,35}
+\newcommand{\pendente}[1]{\textcolor{corPendente}{[PENDENTE: #1]}}
+\usepackage{graphicx}			% Inclusão de gráficos
+\usepackage{microtype} 			% para melhorias de justificação
+% ---
+
+% ---
+% Pacotes específicos deste trabalho
+% ---
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta}
+% ---
+
+% ---
+% Pacotes de citações
+% ---
+\usepackage[brazilian,hyperpageref]{backref}	 % Paginas com as citações na bibl
+\usepackage[alf]{abntex2cite}	% Citações padrão ABNT
+
+% ---
+% CONFIGURAÇÕES DE PACOTES
+% ---
+\lstdefinestyle{defaultstyle}{
+    basicstyle=\ttfamily\footnotesize,
+    morekeywords={pub, fn, case, import},
+    tabsize=2,
+    numbers=left,
+    numbersep=10pt,
+    frame=single,
+    captionpos=b,
+    columns=fullflexible,
+    keepspaces=true,
+    showstringspaces=false,
+    breaklines=true,
+    breakatwhitespace=false,
+}
+\lstset{
+    style=defaultstyle,
+    extendedchars=true,
+    escapeinside={\%*}{*)},
+    literate={á}{{\'a}}1 {ã}{{\~a}}1 {é}{{\'e}}1 {ç}{{\c{c}}}1 {ó}{{\'o}}1 {õ}{{\~o}}1 {ú}{{\'u}}1 {í}{{\'i}}1 {à}{{\`a}}1 {â}{{\^a}}1 {ê}{{\^e}}1 {ô}{{\^o}}1 {—}{{---}}1,
+}
+\renewcommand\lstlistingname{Listagem}
+\renewcommand\lstlistlistingname{Listagens de código}
+
+% ---
+% Configurações do pacote backref
+% Usado sem a opção hyperpageref de backref
+\renewcommand{\backrefpagesname}{Citado na(s) página(s):~}
+% Texto padrão antes do número das páginas
+\renewcommand{\backref}{}
+% Define os textos da citação
+\renewcommand*{\backrefalt}[4]{
+	\ifcase #1 %
+		Nenhuma citação no texto.%
+	\or
+		Citado na página #2.%
+	\else
+		Citado #1 vezes nas páginas #2.%
+	\fi}%
+% ---
+
+% ---
+% Informações de dados para CAPA e FOLHA DE ROSTO
+% ---
+\renewcommand{\imprimircapa}{%
+    \begin{capa}%
+        \center
+        {\large\imprimirinstituicao}
+
+        \vfill
+        \begin{center}
+            \ABNTEXchapterfont\bfseries\LARGE\imprimirtitulo
+        \end{center}
+
+        \vspace*{0.8cm}
+        {\ABNTEXchapterfont\large\itshape\imprimirautor}
+
+        \vspace*{1cm}
+        {\ABNTEXchapterfont\large\bfseries{TCC-2026}}
+
+        \vfill
+
+        \large\imprimirlocal
+
+        \large\imprimirdata
+
+        \vspace*{1cm}
+    \end{capa}
+}
+
+\makeatletter
+\renewcommand{\folhaderostocontent}{
+  \begin{center}
+    {\large\imprimirinstituicao}
+
+        \vfill
+        \begin{center}
+            \ABNTEXchapterfont\bfseries\LARGE\imprimirtitulo
+        \end{center}
+
+        \vspace*{0.8cm}
+        {\ABNTEXchapterfont\large\itshape\imprimirautor}
+
+        \vspace*{1.0cm}
+
+        {\ABNTEXchapterfont\large\bfseries{TCC-2026}}
+
+    \vspace*{1.2cm}
+
+    \hspace{.4\textwidth}
+    \begin{minipage}{.55\textwidth}
+        \SingleSpacing
+        \imprimirpreambulo
+
+        \vspace{\onelineskip}
+        {\imprimirorientadorRotulo~\imprimirorientador\par}
+
+        % TODO: preencher a banca quando ela for definida
+        \vspace{\onelineskip}
+
+        {Banca: André Felipe Ribeiro Cordeiro}
+
+        \vspace{\onelineskip}
+
+        {Banca: Wagner Igarashi}
+    \end{minipage}%
+    \vspace*{\fill}
+
+    {\large\imprimirlocal}
+    \par
+    {\large\imprimirdata}
+    \vspace*{1cm}
+
+  \end{center}
+}
+\makeatother
+
+\titulo{SHOW: uma biblioteca educativa para interfaces gráficas interativas no Sgleam}
+\autor{Matheus Cenerini Jacomini}
+\local{Maringá - Paraná}
+\data{2026}
+\orientador{Marco Aurélio Lopes Barbosa}
+\instituicao{%
+  Universidade Estadual de Maringá
+  \par
+  Centro de Tecnologia
+  \par
+  Departamento de Informática}
+\tipotrabalho{Trabalho de Conclusão de Curso}
+% O preambulo deve conter o tipo do trabalho, o objetivo,
+% o nome da instituição e a área de concentração
+\preambulo{Trabalho de Conclusão de Curso apresentado à Universidade Estadual de Maringá, como parte dos requisitos necessários à obtenção do título de Bacharel em Ciência da Computação.}
+% ---
+
+
+% ---
+% Configurações de aparência do PDF final
+
+% alterando o aspecto da cor azul
+\definecolor{blue}{RGB}{41,5,195}
+
+% informações do PDF
+\makeatletter
+\hypersetup{
+     	%pagebackref=true,
+		pdftitle={\@title},
+		pdfauthor={\@author},
+    	pdfsubject={\imprimirpreambulo},
+	    pdfcreator={LaTeX with abnTeX2},
+		pdfkeywords={abnt}{latex}{abntex}{abntex2}{trabalho acadêmico},
+		colorlinks=true,       		% false: boxed links; true: colored links
+    	linkcolor=blue,          	% color of internal links
+    	citecolor=blue,        		% color of links to bibliography
+    	filecolor=magenta,      		% color of file links
+		urlcolor=blue,
+		bookmarksdepth=4,
+		hypertexnames=false
+}
+\makeatother
+% ---
+
+% ---
+% Posiciona figuras e tabelas no topo da página quando adicionadas sozinhas
+% em um página em branco. Ver https://github.com/abntex/abntex2/issues/170
+\makeatletter
+\setlength{\@fptop}{5pt} % Set distance from top of page to first float
+\makeatother
+% ---
+
+% ---
+% Possibilita criação de Quadros e Lista de quadros.
+% Ver https://github.com/abntex/abntex2/issues/176
+%
+\newcommand{\quadroname}{Quadro}
+\newcommand{\listofquadrosname}{Lista de quadros}
+
+%\newfloat[chapter]{quadro}{loq}{\quadroname}
+\newlistof{listofquadros}{loq}{\listofquadrosname}
+\newlistentry{quadro}{loq}{0}
+
+% configurações para atender às regras da ABNT
+\setfloatadjustment{quadro}{\centering}
+\counterwithout{quadro}{chapter}
+\renewcommand{\cftquadroname}{\quadroname\space}
+\renewcommand*{\cftquadroaftersnum}{\hfill--\hfill}
+
+\setfloatlocations{quadro}{hbtp} % Ver https://github.com/abntex/abntex2/issues/176
+% ---
+
+% O pacote float (posicionamento [H]) deve ser carregado depois da
+% definição de quadro, pois redefine \newfloat
+\usepackage{float}
+
+% ---
+% Espaçamentos entre linhas e parágrafos
+% ---
+
+% O tamanho do parágrafo é dado por:
+\setlength{\parindent}{1.3cm}
+
+% Controle do espaçamento entre um parágrafo e outro:
+\setlength{\emergencystretch}{2em}
+\setlength{\parskip}{0.2cm}  % tente também \onelineskip
+
+% ---
+% compila o indice
+% ---
+\makeindex
+% ---
+
+% ----
+% Início do documento
+% ----
+
+% Adicione os dois PNGs indicados em fig/ para substituir os espaços.
+\begin{document}
+
+% Seleciona o idioma do documento (conforme pacotes do babel)
+\selectlanguage{brazil}
+
+% Retira espaço extra obsoleto entre as frases.
+\frenchspacing
+
+% ----------------------------------------------------------
+% ELEMENTOS PRÉ-TEXTUAIS
+% ----------------------------------------------------------
+
+% Capa
+\imprimircapa
+
+% Folha de rosto
+\imprimirfolhaderosto
+
+% Agradecimentos
+\begin{agradecimentos}
+    \input{doc/0-agradecimentos}
+\end{agradecimentos}
+\cleardoublepage
+
+% Epígrafe
+\begin{epigrafe}
+    \vspace*{\fill}
+    \begin{flushright}
+        \input{doc/0-epigrafe}
+    \end{flushright}
+\end{epigrafe}
+\cleardoublepage
+
+% Resumos
+\setlength{\absparsep}{18pt} % ajusta o espaçamento dos parágrafos do resumo
+% \input + \cleardoublepage em vez de \include: o tectonic roda o
+% BibTeX em cada .aux do \include e emite erros espúrios
+\input{doc/1-resumo}
+\cleardoublepage
+\input{doc/1-abstract} % resumo em inglês
+\cleardoublepage
+
+% Lista de listagens
+\pdfbookmark[0]{\lstlistlistingname}{lol}
+\begingroup
+  \renewcommand{\addcontentsline}[3]{}
+  \lstlistoflistings
+\endgroup
+\cleardoublepage
+
+% Lista de ilustrações
+\pdfbookmark[0]{\listfigurename}{lof}
+\listoffigures*
+\cleardoublepage
+
+% Lista de quadros
+% \pdfbookmark[0]{\listofquadrosname}{loq}
+% \listofquadros*
+% \cleardoublepage
+
+% Lista de tabelas
+\pdfbookmark[0]{\listtablename}{lot}
+\listoftables*
+\cleardoublepage
+
+% Lista de abreviaturas e siglas
+\begin{siglas}
+  \item[API] Application Programming Interface
+  \item[CSS] Cascading Style Sheets
+  \item[DOM] Document Object Model
+  \item[FFI] Foreign Function Interface
+  \item[HTML] HyperText Markup Language
+  \item[HTTP] HyperText Transfer Protocol
+  \item[JSON] JavaScript Object Notation
+  \item[MVU] Model-View-Update
+  \item[REPL] Read-Eval-Print Loop
+  \item[SPA] Single Page Application
+  \item[UEM] Universidade Estadual de Maringá
+\end{siglas}
+
+% Sumário
+\pdfbookmark[0]{\contentsname}{toc}
+\begingroup
+\small
+\tableofcontents*
+\endgroup
+\cleardoublepage
+
+% ----------------------------------------------------------
+% ELEMENTOS TEXTUAIS
+% ----------------------------------------------------------
+\textual
+
+\section{Introdução}
+\label{cap:introducao}
+\input{doc/2-introducao}
+
+\subsection{Motivação}
+\input{doc/2_1-motivacao}
+
+\subsection{Objetivos}
+\input{doc/2_2-objetivos}
+
+\subsection{Contribuições}
+\input{doc/2_3-contribuicoes}
+
+\subsection{Organização textual}
+\input{doc/2_4-organizacao-textual}
+
+\section{Programação funcional e seu contexto educacional}
+\label{cap:fundamentos}
+\input{doc/4-fundamentacao}
+
+\section{Interfaces web e organização de aplicações interativas}
+\label{cap:interfaces}
+\input{doc/4_1-interfaces-reativas}
+
+\section{Trabalhos relacionados}
+\label{cap:relacionados}
+\input{doc/5-trabalhos-relacionados}
+
+\section{Projeto e implementação da biblioteca}
+\label{cap:biblioteca}
+\input{doc/6-desenvolvimento}
+
+\section{Análise e avaliação}
+\label{cap:analise}
+\input{doc/7-analise-avaliacao}
+
+\clearpage
+\section{Conclusão}
+\label{cap:conclusao}
+\input{doc/8-conclusao}
+
+% ----------------------------------------------------------
+% ELEMENTOS PÓS-TEXTUAIS
+% ----------------------------------------------------------
+\postextual
+
+% Referências bibliográficas
+\clearpage
+\bibliography{proposta}
+
+% Apêndices
+\input{doc/apendice-codigo.tex}
+
+\end{document}

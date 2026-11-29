@@ -1,0 +1,129 @@
+\providecommand{\abntreprintinfo}[1]{%
+ \citeonline{#1}}
+\setlength{\labelsep}{0pt}\begin{thebibliography}{}
+\providecommand{\abntrefinfo}[3]{}
+\providecommand{\abntbstabout}[1]{}
+\abntbstabout{v-1.9.7 }
+
+\bibitem[Achten 2008]{achten2008soccerfun}
+\abntrefinfo{Achten}{ACHTEN}{2008}
+{ACHTEN, P. Teaching functional programming with soccer-fun. In:
+  \emph{Proceedings of the 2008 International Workshop on Functional and
+  Declarative Programming in Education}. Victoria: ACM, 2008.}
+
+\bibitem[Barbosa 2026]{malbarbo2026sgleam}
+\abntrefinfo{Barbosa}{BARBOSA}{2026a}
+{BARBOSA, M. A.~L. \emph{Sgleam}. 2026. GitHub repository.
+Dispon{\'\i}vel em: \url{https://github.com/malbarbo/sgleam}. Acesso em: 30
+  abr. 2026.}
+
+\bibitem[Barbosa 2026]{simplecode}
+\abntrefinfo{Barbosa}{BARBOSA}{2026b}
+{BARBOSA, M. A.~L. \emph{SimpleCode}. 2026. GitHub repository.
+Dispon{\'\i}vel em: \url{https://github.com/malbarbo/simplecode}. Acesso em: 28
+  out. 2026.}
+
+\bibitem[Breitner e Smith 2017]{breitner2017lockstep}
+\abntrefinfo{Breitner e Smith}{BREITNER; SMITH}{2017}
+{BREITNER, J.; SMITH, C. Lock-step simulation is child's play (experience
+  report).
+\emph{Proceedings of the ACM on Programming Languages}, v.~1, n.~ICFP, p.
+  1--15, 2017.}
+
+\bibitem[Czaplicki e Chong 2013]{czaplicki2013elm}
+\abntrefinfo{Czaplicki e Chong}{CZAPLICKI; CHONG}{2013}
+{CZAPLICKI, E.; CHONG, S. Asynchronous functional reactive programming for
+  {GUIs}. In:  \emph{Proceedings of the 34th ACM SIGPLAN Conference on
+  Programming Language Design and Implementation}. [S.l.: s.n.], 2013. p.
+  411--422.}
+
+\bibitem[{Elm} 2026]{elmeffects2026}
+\abntrefinfo{{Elm}}{{Elm}}{2026a}
+{{Elm}. \emph{Commands and Subscriptions}. 2026.
+Dispon{\'\i}vel em: \url{https://guide.elm-lang.org/effects/}. Acesso em: 18
+  out. 2026.}
+
+\bibitem[{Elm} 2026]{elmarchitecture2026}
+\abntrefinfo{{Elm}}{{Elm}}{2026b}
+{{Elm}. \emph{The Elm Architecture}. 2026.
+Dispon{\'\i}vel em: \url{https://guide.elm-lang.org/architecture/}. Acesso em:
+  18 out. 2026.}
+
+\bibitem[Felleisen et al. 2009]{felleisen2009}
+\abntrefinfo{Felleisen et al.}{FELLEISEN et al.}{2009}
+{FELLEISEN, M. et al. A functional i/o system or, fun for freshman kids.
+\emph{ACM SIGPLAN Notices}, v.~44, n.~9, p. 47--58, 2009.}
+
+\bibitem[Felleisen et al. 2018]{felleisen2018htdp}
+\abntrefinfo{Felleisen et al.}{FELLEISEN et al.}{2018}
+{FELLEISEN, M. et al. \emph{How to Design Programs: An Introduction to
+  Programming and Computing}. 2. ed. Cambridge, Massachusetts: The MIT Press,
+  2018. Dispon{\'\i}vel em: \url{https://htdp.org/}. Acesso em: 21 out. 2026.}
+
+\bibitem[Gavrila, Bajenaru e Dobre 2019]{gavrila2019spa}
+\abntrefinfo{Gavrila, Bajenaru e Dobre}{GAVRILA; BAJENARU; DOBRE}{2019}
+{GAVRILA, V.; BAJENARU, L.; DOBRE, C. Modern single page application
+  architecture: A case study.
+\emph{Studies in Informatics and Control}, v.~28, n.~2, 2019.}
+
+\bibitem[{Gleam Team} 2026]{gleamcustom2026}
+\abntrefinfo{{Gleam Team}}{{Gleam Team}}{2026a}
+{{Gleam Team}. \emph{Custom types}. 2026.
+Dispon{\'\i}vel em: \url{https://tour.gleam.run/data-types/custom-types/}.
+  Acesso em: 18 out. 2026.}
+
+\bibitem[{Gleam Team} 2026]{gleamopaque2026}
+\abntrefinfo{{Gleam Team}}{{Gleam Team}}{2026b}
+{{Gleam Team}. \emph{Opaque types}. 2026.
+Dispon{\'\i}vel em:
+  \url{https://tour.gleam.run/advanced-features/opaque-types/}. Acesso em: 18
+  out. 2026.}
+
+\bibitem[Hughes 1989]{hughes1989whyfunctional}
+\abntrefinfo{Hughes}{HUGHES}{1989}
+{HUGHES, J. Why functional programming matters.
+\emph{The Computer Journal}, v.~32, n.~2, p. 98--107, 1989.
+Dispon{\'\i}vel em: \url{https://doi.org/10.1093/comjnl/32.2.98}. Acesso em: 27
+  abr. 2026.}
+
+\bibitem[{Lustre} 2026]{lustre2026}
+\abntrefinfo{{Lustre}}{{Lustre}}{2026}
+{{Lustre}. \emph{Lustre: a framework for building web apps in Gleam}. 2026.
+Dispon{\'\i}vel em: \url{https://lustre.hexdocs.pm/}. Acesso em: 28 out. 2026.}
+
+\bibitem[{Morphdom contributors} 2026]{morphdom2026}
+\abntrefinfo{{Morphdom contributors}}{{Morphdom contributors}}{2026}
+{{Morphdom contributors}. \emph{Morphdom: DOM diffing and patching}. 2026.
+Dispon{\'\i}vel em: \url{https://github.com/patrick-steele-idem/morphdom}.
+  Acesso em: 18 out. 2026.}
+
+\bibitem[Moseley e Marks 2006]{moseley2006tarpit}
+\abntrefinfo{Moseley e Marks}{MOSELEY; MARKS}{2006}
+{MOSELEY, B.; MARKS, P. \emph{Out of the Tar Pit}. s.l.: s.n., 2006.}
+
+\bibitem[Pereira 2024]{lorenzo2024}
+\abntrefinfo{Pereira}{PEREIRA}{2024}
+{PEREIRA, R. L.~S. \emph{Implementação de um ambiente de execução
+  interativo para a linguagem de programação Gleam}. Maringá: [s.n.], 2024.
+Trabalho de Conclusão de Curso.}
+
+\bibitem[Pilfold 2026]{pilfold2026gleamrun}
+\abntrefinfo{Pilfold}{PILFOLD}{2026}
+{PILFOLD, L. \emph{Gleam programming language}. 2026. Gleam.run.
+Dispon{\'\i}vel em: \url{https://gleam.run/}. Acesso em: 29 abr. 2026.}
+
+\bibitem[Voutilainen, Mikkonen e Systä 2016]{voutilainen2016virtualdom}
+\abntrefinfo{Voutilainen, Mikkonen e Systä}{VOUTILAINEN; MIKKONEN;
+  SYSTä}{2016}
+{VOUTILAINEN, J.; MIKKONEN, T.; SYSTä, K. Synchronizing application state
+  using virtual dom trees. In:  CASTELEYN, S.; DOLOG, P.; PAUTASSO, C. (Ed.).
+  \emph{Current Trends in Web Engineering}. Cham: Springer International
+  Publishing, 2016. p. 142--154.}
+
+\bibitem[Wolschick 2024]{wolschick2024}
+\abntrefinfo{Wolschick}{WOLSCHICK}{2024}
+{WOLSCHICK, L. \emph{Implementação de um gerador de código Wasm para a
+  linguagem de programação Gleam}. Maringá: [s.n.], 2024.
+Trabalho de Conclusão de Curso.}
+
+\end{thebibliography}

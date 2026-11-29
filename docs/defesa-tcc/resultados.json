@@ -1,0 +1,90 @@
+[
+  {
+    "item": "U1",
+    "rotulo": "Clareza de modelo, apresentação e atualização",
+    "contagens": [
+      0,
+      0,
+      1,
+      6,
+      9
+    ]
+  },
+  {
+    "item": "U2",
+    "rotulo": "Facilidade de usar os componentes",
+    "contagens": [
+      0,
+      1,
+      4,
+      6,
+      5
+    ]
+  },
+  {
+    "item": "U3",
+    "rotulo": "Facilidade de associar eventos a mensagens",
+    "contagens": [
+      0,
+      1,
+      1,
+      5,
+      9
+    ]
+  },
+  {
+    "item": "V1",
+    "rotulo": "Clareza do resultado exibido",
+    "contagens": [
+      0,
+      0,
+      1,
+      2,
+      13
+    ]
+  },
+  {
+    "item": "V2",
+    "rotulo": "Observar as mudanças feitas no código",
+    "contagens": [
+      0,
+      1,
+      1,
+      4,
+      10
+    ]
+  },
+  {
+    "item": "D1",
+    "rotulo": "Aplicação do processo de projeto de funções",
+    "contagens": [
+      0,
+      0,
+      1,
+      1,
+      14
+    ]
+  },
+  {
+    "item": "D2",
+    "rotulo": "Atividades mais interessantes",
+    "contagens": [
+      0,
+      0,
+      1,
+      4,
+      11
+    ]
+  },
+  {
+    "item": "D3",
+    "rotulo": "Interesse em futuras turmas",
+    "contagens": [
+      1,
+      0,
+      1,
+      2,
+      12
+    ]
+  }
+]

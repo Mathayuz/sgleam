@@ -1,0 +1,12 @@
+\NeedsTeXFormat{LaTeX2e}[1994/06/01]
+\ProvidesPackage{listings-gleam}[2018/01/23 Custom Package]
+
+\RequirePackage{color}
+\RequirePackage{listings}
+
+\lstdefinelanguage{Gleam}{%
+  sensitive,
+  morecomment=[l]{//},
+  morestring=[b]"%
+, morekeywords={as, assert, auto, case, const, delegate, derive, echo, else, fn, if, implement, import, let, macro, opaque, panic, pub, test, todo, type, use, Int, Nil, Float, String, Result, Ok, Error, io, debug}
+}%

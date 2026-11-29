@@ -1,0 +1,1153 @@
+A SHOW é uma biblioteca educativa para aplicações de página única, desenvolvida em Gleam e integrada ao ambiente Sgleam. Seu projeto reúne componentes de interface, representação do estado e tratamento de interações em uma organização baseada em programação funcional. A proposta permite construir aplicações nas quais a apresentação é descrita a partir dos dados e as alterações são expressas por funções que recebem mensagens e produzem novos estados.
+
+Este capítulo apresenta a organização da biblioteca e os mecanismos que concretizam essa proposta. Inicialmente, são apresentados os requisitos que orientaram o projeto e descritas as interfaces de aplicação e a representação dos componentes. Em seguida, são discutidos a geração de HTML, o registro de tratadores e o processamento de eventos. Por fim, são apresentados a representação de tarefas, a integração com o ambiente de execução e os exemplos de utilização.
+
+Os conceitos de Model-View-Update, efeitos colaterais e integração com o navegador foram apresentados no Capítulo~\ref{cap:interfaces}. Aqui, a exposição concentra-se nas estruturas e funções implementadas, relacionando suas decisões de projeto ao funcionamento da SHOW. As listagens que apresentam trechos internos omitem as importações quando elas não são necessárias à explicação.
+
+\subsection{Requisitos}
+\label{subsec:requisitos}
+
+O projeto da SHOW partiu de quatro requisitos, que orientam as decisões descritas neste capítulo.
+
+\begin{enumerate}
+\item \textbf{Usar apenas conceitos da disciplina.} Os estudantes devem construir aplicações com tipos algébricos, funções, listas e casamento de padrões, sem precisar conhecer HTML, CSS ou a API do navegador. Por isso, a interface é descrita por funções da biblioteca, e as interações chegam à aplicação como mensagens de um tipo definido pelo estudante.
+
+\item \textbf{Componentes independentes de plataforma.} Os componentes devem corresponder a elementos presentes em qualquer biblioteca de interfaces gráficas, como botões, campos de texto e caixas de seleção, e não a elementos HTML. Assim, o mesmo programa poderá, no futuro, ser executado também como aplicação de \textit{desktop} com os componentes nativos do sistema, sem depender de um motor HTML. Por isso, a SHOW oferece um conjunto fechado de componentes, em vez de elementos HTML genéricos, e a geração de HTML é um detalhe da implementação do hospedeiro web.
+
+\item \textbf{Execução no Sgleam e no SimpleCode.} O programa é executado pelo QuickJS em um \textit{worker}, sem acesso ao DOM, e se comunica com o hospedeiro apenas por FFI. Por isso, a biblioteca entrega ao hospedeiro uma descrição textual da interface, e a atualização do DOM é feita pelo hospedeiro.
+
+\item \textbf{Efeitos sem abandonar o modelo funcional.} Pedidos HTTP e temporizadores não são executados pelas funções do estudante. Eles são descritos como dados (tarefas), interpretados fora da aplicação, e seus resultados retornam como mensagens.
+\end{enumerate}
+
+\subsection{Organização da biblioteca e interfaces de aplicação}
+\label{subsec:organizacao-show}
+
+A biblioteca organiza seus módulos de interface sob o prefixo \texttt{sgleam/show}. Os módulos públicos oferecem funções para construir componentes e definir aplicações, enquanto os módulos internos concentram a coordenação da execução e a conversão dos eventos recebidos. A representação de tarefas está localizada no módulo \texttt{sgleam/task}.
+
+Essa divisão permite separar responsabilidades que participam de momentos diferentes do funcionamento da aplicação. Os módulos de componentes descrevem o que deve ser apresentado; o módulo \texttt{html} transforma essa descrição em HTML e registra os comportamentos associados às interações; o módulo \texttt{event} representa os dados dos eventos e seus tratadores; e o módulo interno de aplicação coordena inicialização, visualização e atualização.
+
+A Figura~\ref{fig:show-modulos} sintetiza essas responsabilidades, incluindo a biblioteca de tarefas e a comunicação com o Sgleam. A Figura~\ref{fig:show-sequencia} complementa essa visão ao acompanhar uma atualização desde \texttt{update} e \texttt{view} até a apresentação pelo \texttt{GuiView}, o recebimento do evento e sua conversão novamente em mensagem. O ramo inferior representa a descrição de uma tarefa \texttt{Get} e o retorno do resultado por meio de uma continuação; o interpretador utilizado nos exemplos fornece respostas controladas.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+   block/.style={draw,rounded corners,align=center,minimum width=2.7cm,minimum height=.95cm,font=\small},
+   flow/.style={-{Stealth[length=2.3mm]},thick}
+]
+\node[block] (application) at (0,2.5) {Aplicação Gleam\\\texttt{init}, \texttt{update}, \texttt{view}};
+\node[block] (api) at (0,.6) {\texttt{simple\_app} e \texttt{app}};
+\node[block] (components) at (-4,-1.6) {Componentes\\\texttt{show/*}};
+\node[block] (runtime) at (0,-1.6) {Ciclo interno\\de aplicação};
+\node[block] (task) at (4,-1.6) {Tarefas\\\texttt{sgleam/task}};
+\node[block] (html) at (-4,-3.8) {Renderização\\\texttt{show/html}};
+\node[block] (event) at (0,-3.8) {Tratadores e entrada\\\texttt{show/event}};
+\node[block] (system) at (4,-3.8) {Integração FFI\\\texttt{sgleam/system}};
+\node[block] (host) at (4,-5.8) {SimpleCode\\\texttt{GuiView}};
+\draw[flow] (application) -- (api);
+\draw[flow] (api) -- (components);
+\draw[flow] (api) -- (runtime);
+\draw[flow] (runtime) -- (task);
+\draw[flow] (components) -- (html);
+\draw[flow] (runtime) -- (event);
+\draw[flow] (html) -- (event);
+\draw[flow] (runtime) -- (system);
+\draw[flow] (event) -- (system);
+\draw[flow] (system) -- (host);
+\end{tikzpicture}
+\caption{Organização dos principais módulos e camadas utilizados pela SHOW.}
+\label{fig:show-modulos}
+\fonte{Elaboração própria.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  actor/.style={
+  draw,rounded corners,fill=white,align=center,
+  text width=3cm,minimum height=.85cm,font=\small
+},
+  flow/.style={-{Stealth[length=2.0mm]},thick},
+  note/.style={font=\scriptsize,fill=white,inner sep=2pt}
+]
+
+\node[actor, text width=3.5cm] (ap) at (0,0)
+  {Aplicação\\\texttt{init/update/view}};
+\node[actor] (sh) at (3.9,0) {SHOW\\\texttt{render/eventos}};
+\node[actor] (ff) at (7.8,0) {Sgleam\\FFI};
+\node[actor] (ui) at (11.5,0) {SimpleCode\\GuiView};
+\node[actor] (ex) at (15,0) {Interpretador\\de tarefas};
+
+\foreach \x in {1.2,4.5,7.8,11.1,14.4} {
+  \draw[dashed,gray] (\x,-.55) -- (\x,-15.5);
+}
+
+\node[note,anchor=east] at (0.9,-1.15) {\texttt{update(model,msg)}};
+\node[note,anchor=east] at (0.9,-2.25) {\texttt{view(model)}};
+
+\draw[flow] (1.2,-3.1) -- node[note,above]{\texttt{Element(msg)}} (4.5,-3.1);
+\node[note,anchor=west] at (4.7,-3.55) {\texttt{render}: HTML + dicionário};
+
+\draw[flow] (4.5,-4.45) -- node[note,above]{\texttt{show\_view(HTML)}} (7.8,-4.45);
+\draw[flow] (7.8,-5.45) -- node[note,above]{apresentação} (11.1,-5.45);
+\node[note,anchor=west] at (11.3,-5.9) {\texttt{GuiView}/\texttt{morphdom}};
+
+\draw[flow] (11.1,-6.85) -- node[note,above]{evento + versão} (7.8,-6.85);
+\draw[flow] (7.8,-7.95) -- node[note,above]{\texttt{next\_event}} (4.5,-7.95);
+\node[note,anchor=west] at (4.7,-8.4) {decodificação e \texttt{apply}};
+
+\draw[flow] (4.5,-9.3) -- node[note,above]{\texttt{Msg}} (1.2,-9.3);
+\node[note,anchor=east] at (0.9,-9.75) {próximo \texttt{update}};
+
+\draw[flow] (1.2,-11.05) -- node[note,above]{\texttt{Get(url, next)}} (4.5,-11.05);
+\draw[flow] (4.5,-12.1) -- node[note,above]{\texttt{execute(Get)}} (14.4,-12.1);
+\draw[flow] (14.4,-13.2) -- node[note,above]{resultado para continuação} (4.5,-13.2);
+\draw[flow] (4.5,-14.3) -- node[note,above]{mensagem de resposta} (1.2,-14.3);
+
+\node[note,anchor=east] at (0.9,-14.7) {\texttt{update(model, Msg)}};
+
+\end{tikzpicture}%
+}
+\caption{Sequência de atualização da interface e retorno de uma tarefa na SHOW.}
+\label{fig:show-sequencia}
+\fonte{Elaboração própria.}
+\end{figure}
+
+Os identificadores de tratadores são reconstruídos a cada renderização. Por isso, o hospedeiro verifica se o evento corresponde à versão da interface apresentada, evitando associá-lo a tratadores de outra atualização. Quando não existem entradas disponíveis, \texttt{wait\_event} informa \texttt{HasEvent}, \texttt{Timeout} ou \texttt{Stopped}, permitindo ao ciclo prosseguir com uma entrada, continuar após uma espera ou encerrar a execução, respectivamente.
+
+A SHOW oferece duas interfaces para organizar programas: \texttt{SimpleApp} e \texttt{App}. Ambas utilizam as funções \texttt{init}, \texttt{view} e \texttt{update}, seguindo a organização Model-View-Update discutida na fundamentação. A diferença está nos resultados produzidos pela inicialização e pela atualização, conforme a Listagem~\ref{lst:show-contratos}.
+
+\begin{lstlisting}[
+language=Gleam,
+caption={Contratos das funções das interfaces de aplicação.},
+label={lst:show-contratos}
+]
+// SimpleApp
+init: fn() -> model
+view: fn(model) -> Element(msg)
+update: fn(model, msg) -> model
+
+// App
+init: fn() -> #(model, Task(msg))
+view: fn(model) -> Element(msg)
+update: fn(model, msg) -> #(model, Task(msg))
+\end{lstlisting}
+
+Os parâmetros de tipo \texttt{model} e \texttt{msg} permitem que cada aplicação determine sua própria representação dos dados e das mensagens. Um contador pode utilizar um inteiro como modelo, enquanto um formulário pode utilizar um tipo composto por textos, opções selecionadas e valores booleanos. Da mesma forma, as mensagens são definidas de acordo com os acontecimentos relevantes para cada programa.
+
+Na \texttt{SimpleApp}, a inicialização produz o primeiro modelo e a atualização calcula um novo modelo a partir do estado anterior e de uma mensagem. Essa interface atende a aplicações cujas interações podem ser expressas por transformações locais dos dados, como contadores e formulários que mantêm suas informações durante a execução.
+
+Na \texttt{App}, essas funções retornam um par formado pelo modelo e por uma tarefa. O primeiro elemento descreve o estado que a aplicação deve assumir; o segundo descreve uma operação associada à transição. Quando não há uma operação a solicitar, utiliza-se \texttt{task.none()}. A função de visualização mantém o mesmo contrato nas duas interfaces, permitindo compartilhar os componentes e a maneira de organizar a apresentação.
+
+A criação de uma aplicação é realizada pela função \texttt{create}, que reúne as funções fornecidas pelo programador em um valor. Esse procedimento não executa imediatamente a inicialização. O início da execução ocorre por uma chamada específica, como \texttt{run}, mantendo explícita a distinção entre definir uma aplicação e executá-la.
+
+As representações de aplicação são opacas. Dessa forma, sua estrutura interna não precisa ser conhecida para utilizar a biblioteca. O programador trabalha com operações públicas, enquanto os detalhes de armazenamento das funções e de coordenação do ciclo permanecem encapsulados.
+
+\subsection{Representação e composição dos componentes}
+\label{subsec:componentes-show}
+
+A interface de uma aplicação é representada por valores do tipo \texttt{Element(msg)}, apresentado na Listagem~\ref{lst:show-element}. Cada variante corresponde a um componente visual ou a uma forma de organizar outros elementos. O parâmetro \texttt{msg} indica o tipo das mensagens que podem ser produzidas pelas interações configuradas na interface.
+
+\begin{lstlisting}[
+language=Gleam,
+caption={Representação dos elementos de interface.},
+label={lst:show-element}
+]
+pub type Element(msg) {
+  Text(TextRepr)
+  Button(ButtonRepr(msg))
+  TextInput(TextInputRepr(msg))
+  TextArea(TextAreaRepr(msg))
+  Checkbox(CheckboxRepr(msg))
+  RadioGroup(RadioGroupRepr(msg))
+  Picker(PickerRepr(msg))
+  Link(LinkRepr(msg))
+  Row(LayoutRepr(msg))
+  Column(LayoutRepr(msg))
+}
+\end{lstlisting}
+
+Os componentes foram selecionados para abranger funcionalidades básicas de interfaces gráficas, como apresentação de informações, acionamento de ações, entrada textual e seleção de alternativas. A escolha priorizou elementos que não dependem de estruturas específicas do HTML, tanto para permitir que os estudantes desenvolvam interfaces sem precisar conhecer os detalhes dessa linguagem quanto para favorecer uma futura implementação da biblioteca em ambientes \textit{desktop}. Por esse motivo, o conjunto inicial não inclui componentes associados diretamente à estrutura de documentos HTML, como listas ordenadas e não ordenadas. A organização dos elementos é realizada por meio de linhas e colunas, enquanto o componente \texttt{Link} permite indicar destinos de navegação sem implementar mecanismos próprios de roteamento.
+
+Os elementos \texttt{Row} e \texttt{Column} organizam componentes horizontalmente e verticalmente, respectivamente, a partir de listas de elementos. Como um agrupamento também resulta em um \texttt{Element(msg)}, ele pode ser inserido em outro agrupamento. Essa composição permite construir interfaces maiores a partir de partes menores.
+
+A representação mantém a descrição visual separada de sua apresentação pelo navegador. Criar um botão produz um valor com as propriedades do componente; não insere imediatamente um elemento no DOM. A transformação dessa descrição em HTML ocorre posteriormente, durante a renderização.
+
+Os módulos públicos utilizam uma sequência de construção composta por criação, configuração e finalização. A função \texttt{new} fornece a representação inicial do componente, enquanto as funções de configuração permitem modificar suas propriedades de maneira imutável. A função \texttt{done} converte essa representação específica em um valor do tipo \texttt{Element(msg)}, permitindo que componentes diferentes sejam reunidos em uma mesma estrutura de interface. Essa separação também restringe as operações de configuração aos tipos de componentes para os quais foram definidas, mantendo uma API uniforme e tipada.
+
+\begin{lstlisting}[
+language=Gleam,
+caption={Construção e configuração de um botão.},
+label={lst:show-button-uso}
+]
+button.new("Confirmar")
+|> button.on_press(Confirmar)
+|> button.enabled(pode_confirmar)
+|> button.done
+\end{lstlisting}
+
+Nesse exemplo, \texttt{Confirmar} representa uma mensagem definida pela aplicação, e \texttt{pode\_confirmar} é um valor booleano calculado a partir do modelo. A sequência de funções descreve o rótulo, a mensagem associada ao acionamento e a disponibilidade do componente.
+
+Essa configuração utiliza valores imutáveis. Cada função recebe uma representação e devolve outra contendo a alteração solicitada. A Listagem~\ref{lst:show-button-interno} apresenta parte da implementação interna correspondente.
+
+\begin{lstlisting}[
+language=Gleam,
+caption={Representação e configuração de um botão.},
+label={lst:show-button-interno}
+]
+pub opaque type ButtonRepr(msg) {
+  ButtonRepr(
+    label: String,
+    on_press: Option(msg),
+    enabled: Bool,
+  )
+}
+
+pub fn new_button(label: String) -> ButtonRepr(msg) {
+  ButtonRepr(label, None, True)
+}
+
+pub fn button_on_press(
+  repr: ButtonRepr(msg),
+  message: msg,
+) -> ButtonRepr(msg) {
+  ButtonRepr(..repr, on_press: Some(message))
+}
+
+pub fn button_done(
+  repr: ButtonRepr(msg),
+) -> Element(msg) {
+  Button(repr)
+}
+\end{lstlisting}
+
+O campo \texttt{on\_press} utiliza \texttt{Option(msg)} para representar explicitamente a presença ou a ausência de uma mensagem associada. Na criação, seu valor é \texttt{None}; após a configuração, passa a ser \texttt{Some(message)}. A expressão \texttt{ButtonRepr(..repr, ...)} constrói um novo valor preservando os campos que não foram modificados.
+
+Os componentes que recebem dados do usuário utilizam funções para transformar o conteúdo das interações em mensagens. Enquanto um botão pode estar associado a uma mensagem previamente definida, um campo de texto precisa incorporar o conteúdo digitado, e uma caixa de seleção precisa informar seu estado booleano. Os exemplos seguintes apresentam essas diferenças por meio de trechos independentes, omitindo as importações e a definição completa da aplicação.
+
+No campo de texto, a função \texttt{new} recebe o conteúdo que deve ser apresentado, enquanto \texttt{on\_input} configura como o texto recebido será convertido em mensagem. A Listagem~\ref{lst:show-text-input-uso} apresenta essa construção.
+
+\begin{lstlisting}[
+language=Gleam,
+caption={Construção e configuração de um campo de texto.},
+label={lst:show-text-input-uso}
+]
+text_input.new(valor_atual)
+|> text_input.placeholder("Digite um texto")
+|> text_input.on_input(TextoAlterado)
+|> text_input.done
+\end{lstlisting}
+
+Nesse exemplo, \texttt{valor\_atual} é uma string obtida do estado da aplicação. A função \texttt{placeholder} configura uma indicação apresentada quando o campo está vazio. O construtor \texttt{TextoAlterado}, por sua vez, recebe uma string e produz uma mensagem do tipo utilizado pela aplicação.
+
+A expressão \texttt{text\_input.on\_input(TextoAlterado)} associa a entrada textual a uma função do tipo \texttt{fn(String) -> msg}. Quando uma interação informa um novo conteúdo, essa função pode produzir uma mensagem como \texttt{TextoAlterado("exemplo")}. A mensagem transporta o texto para a função de atualização, que determina como ele será incorporado ao modelo.
+
+Essa configuração difere daquela utilizada pelo botão. Em \texttt{button.on\_press}, a mensagem já está disponível durante a construção do componente. Em \texttt{text\_input.on\_input}, a mensagem depende de um dado que será conhecido quando a interação ocorrer.
+
+A Listagem~\ref{lst:show-text-input-repr} apresenta a representação interna do campo de texto.
+
+\begin{lstlisting}[
+language=Gleam,
+caption={Representação interna do campo de texto.},
+label={lst:show-text-input-repr}
+]
+pub opaque type TextInputRepr(msg) {
+  TextInputRepr(
+    value: String,
+    placeholder: Option(String),
+    on_input: Option(fn(String) -> msg),
+    on_submit: Option(fn(String) -> msg),
+    enabled: Bool,
+  )
+}
+\end{lstlisting}
+
+O campo \texttt{value} armazena o conteúdo a ser apresentado. O uso de \texttt{Option} permite representar a ausência do texto auxiliar ou de um comportamento configurado. Já o campo \texttt{enabled} determina a disponibilidade do componente para interação.
+
+Além de acompanhar alterações por meio de \texttt{on\_input}, o componente permite configurar \texttt{on\_submit}. Esse comportamento também recebe uma string, mas representa a confirmação do conteúdo, associada à tecla Enter na integração web. Dessa forma, a aplicação pode distinguir a edição de um valor de sua confirmação.
+
+A configuração dos tratadores não modifica diretamente o modelo. Ela determina como a interação será convertida em mensagem. Após o processamento dessa mensagem, o estado resultante será utilizado na próxima descrição da interface.
+
+A caixa de seleção segue uma organização semelhante, utilizando valores booleanos. A Listagem~\ref{lst:show-checkbox-uso} apresenta sua construção.
+
+\begin{lstlisting}[
+language=Gleam,
+caption={Construção e configuração de uma caixa de seleção.},
+label={lst:show-checkbox-uso}
+]
+checkbox.new(marcado)
+|> checkbox.on_change(MarcacaoAlterada)
+|> checkbox.done
+\end{lstlisting}
+
+O valor \texttt{marcado} determina se o componente deve aparecer selecionado. O construtor \texttt{MarcacaoAlterada} recebe um booleano e produz a mensagem correspondente, como \texttt{MarcacaoAlterada(True)} ou \texttt{MarcacaoAlterada(False)}.
+
+Internamente, esse comportamento é representado por uma função do tipo \texttt{fn(Bool) -> msg}, armazenada como uma propriedade opcional. A aplicação recebe um valor booleano, sem precisar converter uma representação textual ou consultar diretamente o elemento HTML.
+
+Os componentes \texttt{Picker} e \texttt{RadioGroup} permitem selecionar alternativas, mas diferem na representação dos valores. O \texttt{Picker} identifica as opções por valores textuais, enquanto o \texttt{RadioGroup} associa as alternativas a valores de um tipo definido pela aplicação, independentemente dos rótulos exibidos ao usuário. Essa escolha permite trabalhar com seleções representadas por tipos algébricos, sem converter os textos da interface para reconstruir os valores selecionados. A aplicação com dois grupos independentes, apresentada na Listagem~\ref{lst:show-opcoes}, demonstra essa modelagem, inclusive a ausência de seleção por meio de \texttt{Option}.
+
+Além dos componentes individuais, a biblioteca oferece agrupamentos para organizar a interface. As funções \texttt{layout.row} e \texttt{layout.column} recebem listas de elementos e descrevem sua disposição horizontal ou vertical. A Listagem~\ref{lst:show-layout-uso} apresenta uma composição com esses agrupamentos.
+
+\begin{lstlisting}[
+language=Gleam,
+caption={Composição de elementos em linhas e colunas.},
+label={lst:show-layout-uso}
+]
+let acoes =
+  layout.row([
+    button.new("Acao A")
+      |> button.on_press(AcaoA)
+      |> button.done,
+    button.new("Acao B")
+      |> button.on_press(AcaoB)
+      |> button.done,
+  ])
+  |> layout.done
+
+layout.column([
+  text.new("Exemplo de composicao") |> text.done,
+  acoes,
+])
+|> layout.done
+\end{lstlisting}
+
+A linha reúne dois botões e é inserida em uma coluna juntamente com um texto. Embora contenha outros componentes, o agrupamento finalizado também possui o tipo \texttt{Element(msg)}. Por esse motivo, pode participar de uma composição da mesma maneira que um botão ou um campo de entrada.
+
+Essa organização permite construir interfaces de maneira hierárquica. Um agrupamento pode conter outros agrupamentos, e partes da interface podem ser armazenadas em variáveis ou produzidas por funções auxiliares. A composição permanece baseada em valores e funções, sem exigir a manipulação direta da estrutura do navegador.
+
+O parâmetro \texttt{msg} estabelece o tipo de mensagem compartilhado pelos elementos de uma composição. No exemplo, \texttt{AcaoA} e \texttt{AcaoB} devem pertencer ao mesmo tipo. Elementos sem interação, como textos, também podem integrar essa estrutura sem produzir mensagens.
+
+Os demais componentes seguem os mesmos princípios. A área de texto recebe conteúdo textual em múltiplas linhas, o seletor oferece alternativas identificadas por valores textuais e os links representam destinos de navegação. Suas propriedades específicas são configuradas por funções públicas, preservando a separação entre descrição e apresentação.
+
+\subsection{Geração de HTML e registro de tratadores}
+\label{subsec:renderizacao-show}
+
+A função \texttt{view} descreve a interface por meio de valores do
+tipo \texttt{Element(msg)}. Esses valores representam os componentes
+que devem aparecer na tela e os comportamentos associados às suas
+interações. Essa descrição, entretanto, ainda não é um documento
+HTML que possa ser apresentado pelo navegador. Para isso, a
+biblioteca precisa converter cada componente em uma marcação
+compreendida pelo hospedeiro web.
+
+Essa conversão é realizada pelo módulo \texttt{html}. Além de gerar
+a marcação, o módulo precisa preservar a relação entre os
+componentes apresentados e os tratadores definidos pela aplicação.
+Um botão, por exemplo, deve ser convertido em um elemento
+\texttt{button}, mas também precisa permanecer associado ao
+tratador que produzirá uma mensagem quando ocorrer um clique.
+
+O processo de renderização produz, portanto, dois resultados:
+uma string com o HTML da interface e um dicionário que associa
+identificadores inteiros aos tratadores de eventos. O HTML contém
+referências a esses identificadores, enquanto o dicionário mantém
+os tratadores correspondentes. A Listagem~\ref{lst:show-render}
+apresenta a função que inicia esse processo.
+
+\begin{lstlisting}[
+language=Gleam,
+caption={Entrada do processo de geração de HTML.},
+label={lst:show-render}
+]
+pub fn render(
+  element: Element(msg),
+) -> #(String, Dict(Int, Handler(msg))) {
+  let #(html, handlers, _) =
+    render_element(element, 0, 0, dict.new())
+
+  #(html, handlers)
+}
+\end{lstlisting}
+
+A função \texttt{render} recebe o elemento que descreve a interface
+e delega sua conversão à função interna \texttt{render\_element}.
+O dicionário de tratadores começa vazio e é preenchido à medida
+que os componentes são percorridos. Ao término do processamento,
+\texttt{render\_element} devolve o HTML gerado, o dicionário
+preenchido e o próximo identificador disponível. Esse último valor
+é utilizado no controle interno da renderização e, por isso, é
+descartado por \texttt{render}, que retorna somente os dois
+resultados necessários à integração com o hospedeiro.
+
+A geração da marcação depende da variante de
+\texttt{Element(msg)} encontrada. Um elemento de texto produz
+conteúdo textual; um botão produz uma tag \texttt{button}; e um
+campo de entrada produz a marcação correspondente ao tipo de
+campo. Linhas e colunas produzem contêineres cujas propriedades
+de Flexbox organizam os componentes filhos na direção definida
+pelo agrupamento.
+
+Como os agrupamentos podem conter outros agrupamentos, a função
+\texttt{render\_element} percorre essa estrutura recursivamente.
+Para gerar o HTML de uma linha, por exemplo, é necessário gerar
+o HTML de cada um de seus filhos e reuni-los no contêiner da
+linha. O mesmo procedimento se aplica quando um desses filhos
+é uma coluna ou outro componente composto.
+
+Durante esse percurso, a biblioteca também registra os tratadores.
+Cada filho recebe o próximo identificador disponível e o
+dicionário construído até aquele momento. Caso possua um tratador,
+seu processamento acrescenta uma associação ao dicionário e
+avança o identificador. Os valores atualizados são então
+utilizados no processamento do filho seguinte. Dessa forma,
+mesmo os componentes localizados em diferentes níveis de
+aninhamento recebem identificadores distintos dentro de uma
+mesma renderização.
+
+A função \texttt{register\_handler}, apresentada na
+Listagem~\ref{lst:show-registro}, realiza o registro de um
+tratador e produz o atributo HTML que fará referência a ele.
+
+\begin{lstlisting}[
+language=Gleam,
+caption={Registro de tratadores durante a renderização.},
+label={lst:show-registro}
+]
+fn register_handler(
+  name: String,
+  handler: Option(Handler(msg)),
+  next: Int,
+  handlers: Dict(Int, Handler(msg)),
+) -> #(String, Dict(Int, Handler(msg)), Int) {
+  case handler {
+    None -> #("", handlers, next)
+
+    Some(handler) -> {
+      let handlers = dict.insert(handlers, next, handler)
+
+      #(
+        " data-sgleam-" <> name <> "=\""
+          <> int.to_string(next) <> "\"",
+        handlers,
+        next + 1,
+      )
+    }
+  }
+}
+\end{lstlisting}
+
+O registro preserva um contrato simples: quando há tratador, ele recebe um identificador único naquela renderização, incluído tanto no dicionário quanto em um atributo \texttt{data-sgleam-*} do HTML; quando não há, nenhuma associação é criada. Por exemplo, o acionamento de um botão associado ao identificador zero pode produzir o atributo \texttt{data-sgleam-press="0"}. O HTML transporta somente a referência, enquanto a função que produz a mensagem permanece no dicionário.
+
+Essa associação vale para a versão da interface que a originou. Uma nova chamada de \texttt{render} reconstrói os tratadores e reinicia a numeração, o que exige verificar a correspondência entre a apresentação e o evento recebido, conforme a Subseção~\ref{subsec:integracao-show}.
+
+O módulo também converte conteúdos textuais e propriedades em marcação segura para apresentação. Caracteres com significado especial em HTML são escapados, impedindo que textos da aplicação sejam interpretados como elementos ou atributos. Propriedades dos componentes, como disponibilidade para interação e valores opcionais, são traduzidas para os atributos correspondentes.
+
+Ao final desse processo, a descrição construída por
+\texttt{view} foi convertida em HTML, e os tratadores
+associados às interações foram reunidos em um dicionário.
+Cabe à integração com o hospedeiro utilizar esses resultados
+para apresentar a interface e encaminhar as interações à
+biblioteca, conforme descrito na
+Subseção~\ref{subsec:integracao-show}.
+
+\subsection{Processamento de eventos e ciclo de atualização}
+\label{subsec:execucao-show}
+
+Depois que a interface é apresentada, as interações do usuário
+precisam retornar à aplicação para que seu estado possa ser
+atualizado. Um clique em um botão, por exemplo, informa que uma
+interação ocorreu, mas não determina, por si só, qual alteração
+deve ser realizada no modelo. O mesmo tipo de interação pode
+representar um incremento, a remoção de um item ou a confirmação
+de uma operação, dependendo do comportamento definido pela
+aplicação.
+
+Por esse motivo, a SHOW distingue eventos de mensagens.
+O evento representa a interação recebida do ambiente, incluindo
+o conteúdo associado a ela, quando houver. A mensagem representa
+o significado dessa interação para a aplicação e é o valor
+recebido pela função \texttt{update}. A conversão entre essas
+duas representações é realizada pelo tratador associado ao
+componente.
+
+Conforme apresentado na
+Subseção~\ref{subsec:renderizacao-show}, os tratadores são
+armazenados em um dicionário durante a geração do HTML.
+Cada tratador recebe um identificador, que também é incluído
+na marcação do componente. Quando uma interação ocorre, o
+hospedeiro encaminha esse identificador à biblioteca, permitindo
+recuperar o tratador que deverá produzir a mensagem.
+
+A Listagem~\ref{lst:show-eventos} apresenta os tipos utilizados
+nessa conversão. O tipo \texttt{Event} descreve o conteúdo
+da interação, enquanto \texttt{Handler(msg)} representa
+o comportamento capaz de produzir uma mensagem do tipo
+\texttt{msg}.
+
+\begin{lstlisting}[
+language=Gleam,
+caption={Representação de eventos e tratadores.},
+label={lst:show-eventos}
+]
+pub type Event {
+  NoValue
+  StringValue(String)
+  BoolValue(Bool)
+}
+
+pub opaque type Handler(msg) {
+  Constant(msg)
+  FromString(fn(String) -> msg)
+  FromBool(fn(Bool) -> msg)
+}
+\end{lstlisting}
+
+O tipo \texttt{Event} distingue interações sem conteúdo, com valor textual ou com valor booleano. O tipo opaco \texttt{Handler(msg)} define a conversão correspondente: uma mensagem constante ou uma função que recebe o conteúdo e produz uma mensagem da aplicação. Dessa forma, a interface pode transportar entradas de usuário sem expor os detalhes dessa representação ao código que utiliza os componentes.
+
+A função \texttt{apply}, apresentada na
+Listagem~\ref{lst:show-apply}, recebe um tratador e o conteúdo
+de um evento. Seu papel é verificar se os dois são compatíveis
+e, em caso positivo, produzir a mensagem correspondente.
+
+\begin{lstlisting}[
+language=Gleam,
+caption={Conversão de um evento em mensagem.},
+label={lst:show-apply}
+]
+pub fn apply(
+  handler: Handler(msg),
+  event: Event,
+) -> Result(msg, Nil) {
+  case handler, event {
+    Constant(message), NoValue ->
+      Ok(message)
+
+    FromString(to_message), StringValue(value) ->
+      Ok(to_message(value))
+
+    FromBool(to_message), BoolValue(value) ->
+      Ok(to_message(value))
+
+    _, _ ->
+      Error(Nil)
+  }
+}
+\end{lstlisting}
+
+A função retorna \texttt{Ok(msg)} quando o evento corresponde ao formato esperado pelo tratador. Em combinações incompatíveis, retorna \texttt{Error(Nil)} e nenhuma mensagem é encaminhada à atualização. Essa verificação protege a fronteira entre os dados dinâmicos recebidos do hospedeiro e as mensagens tipadas da aplicação.
+
+Antes de chamar \texttt{apply}, a biblioteca precisa
+interpretar a entrada recebida do hospedeiro. Essa
+responsabilidade pertence ao módulo interno de entrada,
+que verifica a estrutura dos dados, extrai o identificador
+do tratador e converte o conteúdo da interação para uma
+das variantes de \texttt{Event}. O identificador é então
+utilizado para consultar o dicionário construído durante
+a renderização.
+
+Há, portanto, três situações em que uma entrada pode ser
+descartada: os dados recebidos não possuem a estrutura
+esperada; o identificador não corresponde a um tratador
+registrado; ou o conteúdo do evento é incompatível com
+o tratador encontrado. Em qualquer desses casos, a entrada
+não produz uma chamada a \texttt{update}. O modelo permanece
+inalterado por essa entrada, e o processamento da aplicação
+pode continuar.
+
+Quando a conversão produz uma mensagem válida, ela é
+encaminhada à função \texttt{update}, juntamente com o
+modelo atual. Essa função calcula o próximo modelo.
+A função \texttt{view} pode então descrever a interface
+correspondente ao novo estado, e a renderização transforma
+essa descrição em HTML e em um novo dicionário de tratadores.
+
+No contador da Subseção~\ref{subsec:exemplos-show}, um clique no botão de incremento chega como evento com o identificador do tratador registrado. A decodificação recupera a associação feita por \texttt{button.on\_press(Incrementar)} e produz a mensagem \texttt{Incrementar}; então \texttt{update} calcula o próximo valor e \texttt{view} descreve a nova apresentação. O navegador não recebe nem precisa conhecer o nome do construtor da mensagem.
+
+Além das interações da interface, o ciclo de execução
+precisa considerar as tarefas descritas pela aplicação.
+Uma tarefa representa uma operação cuja execução é
+delegada a um interpretador. Seus resultados retornam
+como mensagens, permitindo que sejam processados pela
+mesma função \texttt{update} utilizada no tratamento
+das interações do usuário.
+
+As interfaces \texttt{SimpleApp} e \texttt{App} diferem
+na forma de expressar essa participação das tarefas.
+Na \texttt{SimpleApp}, as funções de inicialização e
+atualização retornam somente o modelo. Na \texttt{App},
+essas funções retornam um par formado pelo modelo
+e por uma tarefa. Esse par permite descrever tanto
+o estado resultante quanto uma operação a ser executada
+em seguida.
+
+Para compartilhar a coordenação interna, a biblioteca
+adapta as funções da \texttt{SimpleApp} ao formato utilizado
+pela \texttt{App}. A adaptação acrescenta
+\texttt{task.none()} ao modelo retornado, indicando
+que não há uma tarefa a executar. A
+Listagem~\ref{lst:show-adaptacao} apresenta esse procedimento.
+
+\begin{lstlisting}[
+language=Gleam,
+caption={Adaptação interna das funções da SimpleApp.},
+label={lst:show-adaptacao}
+]
+pub fn create_simple(
+  init: fn() -> model,
+  view: fn(model) -> Element(msg),
+  update: fn(model, msg) -> model,
+) -> App(model, msg) {
+  let application = create(
+    fn() { #(init(), task.none()) },
+    view,
+    fn(model, message) {
+      #(update(model, message), task.none())
+    },
+  )
+
+  App(..application, mode: BatchEvents)
+}
+\end{lstlisting}
+
+A função recebida em \texttt{init} é envolvida por outra
+função, que executa a inicialização e reúne seu resultado
+com \texttt{task.none()}. O mesmo ocorre com
+\texttt{update}: o modelo calculado pela função da aplicação
+é convertido em um par de modelo e tarefa. A função
+\texttt{view} é repassada diretamente, pois seu contrato
+é o mesmo nas duas interfaces.
+
+Essa adaptação mantém simples as funções escritas pelo
+usuário da \texttt{SimpleApp} e permite que o núcleo da
+biblioteca trabalhe com um formato uniforme. A última
+expressão de \texttt{create\_simple} configura também
+o modo \texttt{BatchEvents}, que determina como os
+eventos disponíveis são processados.
+
+No modo \texttt{BatchEvents} da \texttt{SimpleApp}, as mensagens disponíveis são aplicadas sucessivamente ao modelo antes da geração de uma nova interface. Por exemplo, dois incrementos sobre o valor quatro produzem o modelo seis para a renderização seguinte.
+
+A \texttt{App} utiliza o modo \texttt{EachUpdate}, no
+qual cada evento é processado individualmente e seguido
+de uma nova apresentação, pois cada atualização pode
+produzir uma tarefa que precisa ser executada antes do
+próximo evento. Nesse caso, o ciclo também precisa
+considerar a tarefa associada a cada atualização. Depois de obter
+o par de modelo e tarefa, ele gera a visualização
+correspondente ao modelo e verifica se a execução
+deve terminar. Caso deva continuar, a tarefa é
+encaminhada ao interpretador.
+
+O interpretador executa a tarefa e devolve uma lista
+de mensagens. Essas mensagens são acrescentadas às
+mensagens pendentes do ciclo e posteriormente entregues
+a \texttt{update}. Dessa maneira, tanto uma interação
+do usuário quanto o resultado de uma tarefa podem
+provocar uma atualização, desde que sejam representados
+por mensagens reconhecidas pela aplicação.
+
+A função \texttt{run\_with}, apresentada na
+Listagem~\ref{lst:show-run-with}, permite fornecer
+explicitamente o interpretador utilizado na execução.
+
+\begin{lstlisting}[
+language=Gleam,
+caption={Entrada do ciclo com um interpretador de tarefas.},
+label={lst:show-run-with}
+]
+pub fn run_with(
+  app: App(model, msg),
+  execute: fn(Task(msg)) -> List(msg),
+) -> Nil {
+  loop(app, app.init(), [], execute)
+}
+\end{lstlisting}
+
+O parâmetro \texttt{app} reúne a configuração da aplicação.
+O parâmetro \texttt{execute} é a função responsável por
+receber uma tarefa do tipo \texttt{Task(msg)} e devolver
+as mensagens produzidas por sua execução. A chamada
+a \texttt{loop} inicia o ciclo com o resultado de
+\texttt{app.init()}, uma lista inicialmente vazia de
+mensagens pendentes e o interpretador fornecido.
+
+Nos exemplos e na verificação técnica, a função \texttt{run} chama \texttt{run\_with} com o interpretador controlado \texttt{fake.demo\_messages}, escrito em Gleam. Esse interpretador retorna mensagens predefinidas para as descrições de tarefas, tornando possível verificar o ciclo de atualização de maneira determinística. Seu contrato é síncrono, de modo que as mensagens são devolvidas diretamente à execução, sem serem recebidas como eventos do hospedeiro.
+
+O contrato de \texttt{execute} não permite que o
+interpretador devolva um novo modelo diretamente.
+Para que o resultado de uma tarefa altere o estado,
+ele precisa ser expresso como mensagem e passar
+por \texttt{update}. As regras de transformação
+do modelo permanecem, assim, concentradas na função
+de atualização.
+
+Quando não existem mensagens pendentes nem eventos
+disponíveis, o ciclo utiliza os mecanismos de espera
+oferecidos pelo ambiente. O resultado dessa espera
+informa se uma nova entrada está disponível, se um
+intervalo de espera terminou ou se a execução foi
+interrompida. Com base nesse resultado, o ciclo
+determina como prosseguir.
+
+A aplicação também pode definir uma condição de
+encerramento por meio de \texttt{stop\_when}.
+Essa operação recebe um predicado sobre o modelo,
+isto é, uma função que informa se o estado atual
+satisfaz a condição escolhida para terminar a execução. A verificação ocorre depois da apresentação do estado
+e antes de continuar com a tarefa e as mensagens
+seguintes. Quando o predicado indica o encerramento,
+o ciclo termina preservando a apresentação correspondente
+ao último modelo. Isso permite que o estado final
+seja exibido mesmo quando nenhuma nova atualização
+será processada.
+
+\subsection{Representação e composição de tarefas}
+\label{subsec:tarefas-show}
+
+A interface \texttt{App} permite que uma atualização produza, além do modelo, a descrição de uma tarefa. Essa representação separa a decisão sobre uma operação de sua realização no ambiente. Construir uma tarefa significa produzir um valor que descreve o trabalho solicitado.
+
+O módulo \texttt{sgleam/task} utiliza o tipo parametrizado \texttt{Task(a)}, apresentado na Listagem~\ref{lst:show-task}. Nesse contrato, descrever uma solicitação HTTP ou um temporizador não equivale a executá-lo: a execução depende do interpretador associado à aplicação. O parâmetro \texttt{a} representa o valor produzido ao término da tarefa. No contrato de uma aplicação, esse valor corresponde ao tipo das mensagens.
+
+\begin{lstlisting}[
+language=Gleam,
+caption={Representação das tarefas.},
+label={lst:show-task}
+]
+pub type Task(a) {
+  None
+  Done(value: a)
+
+  Get(
+    url: String,
+    next: fn(Result(String, HttpError)) -> Task(a),
+  )
+
+  Post(
+    url: String,
+    body: Body,
+    next: fn(Result(String, HttpError)) -> Task(a),
+  )
+
+  WakeUp(
+    delay_ms: Int,
+    next: fn(Nil) -> Task(a),
+  )
+}
+\end{lstlisting}
+
+As variantes \texttt{Get}, \texttt{Post} e \texttt{WakeUp} foram selecionadas para representar operações frequentes em exemplos interativos: obtenção de informações, envio de dados e solicitação de retorno após um intervalo. Esse conjunto limitado permite introduzir a descrição e a composição de efeitos sem ampliar excessivamente a API. A definição dessas tarefas não implica sua execução imediata, que permanece sob responsabilidade de um interpretador.
+
+A variante \texttt{None} representa uma tarefa que termina sem produzir valor. Ela é utilizada quando uma transição modifica apenas o modelo. Sua presença não encerra a aplicação: indica somente que não há resultado de tarefa a encaminhar naquela transição.
+
+A variante \texttt{Done} representa um resultado disponível. Quando utilizada como \texttt{Task(msg)}, contém uma mensagem a ser devolvida ao ciclo de atualização. Durante a composição de tarefas, também pode transportar um valor intermediário.
+
+As variantes \texttt{Get} e \texttt{Post} descrevem solicitações HTTP. Além dos dados da solicitação, elas armazenam uma função que determina a continuação a partir do resultado. O tipo \texttt{Result(String, HttpError)} representa uma resposta textual bem-sucedida ou uma falha.
+
+A representação de falhas distingue endereço inválido, esgotamento do tempo de espera, erro de rede e código de estado considerado malsucedido. Esses casos permitem que a aplicação formule mensagens e decisões específicas para os resultados recebidos. A interpretação de formatos como JSON permanece no código que utiliza a resposta textual.
+
+O corpo de uma solicitação \texttt{Post} é representado pelo tipo \texttt{Body}, que pode indicar ausência de conteúdo ou um texto acompanhado de seu tipo de conteúdo. Essa estrutura descreve os dados da solicitação; sua construção não realiza automaticamente a codificação ou a validação de um documento JSON.
+
+A variante \texttt{WakeUp} descreve uma solicitação de retorno após um intervalo, expresso em milissegundos. Sua continuação recebe \texttt{Nil}, pois a informação relevante é a conclusão da espera. A função pública normaliza intervalos negativos para zero. Essa tarefa representa uma única solicitação de retorno, e não um temporizador periódico.
+
+As continuações permitem expressar o que deve acontecer depois de um resultado sem executar a operação durante a construção da tarefa. A Listagem~\ref{lst:show-get} apresenta uma função que descreve uma consulta e transforma seu resultado em mensagem.
+
+\begin{lstlisting}[
+language=Gleam,
+caption={Descrição de uma consulta e de sua mensagem de retorno.},
+label={lst:show-get}
+]
+pub type Msg {
+  RespostaRecebida(Result(String, task.HttpError))
+}
+
+fn consultar(url: String) -> task.Task(Msg) {
+  use resultado <- task.get(url)
+  task.done(RespostaRecebida(resultado))
+}
+\end{lstlisting}
+
+A expressão \texttt{use} fornece à função \texttt{task.get} a continuação que recebe o resultado. O corpo dessa continuação constrói a mensagem \texttt{RespostaRecebida} e a envolve em \texttt{task.done}. Portanto, a função \texttt{consultar} descreve tanto a solicitação quanto a forma de encaminhar seu resultado.
+
+A composição sequencial é oferecida por \texttt{task.then}. Essa função recebe uma tarefa e uma função que constrói a etapa seguinte a partir do valor produzido pela primeira. Sua implementação está apresentada na Listagem~\ref{lst:show-then}.
+
+\begin{lstlisting}[
+language=Gleam,
+caption={Composição sequencial de tarefas.},
+label={lst:show-then}
+]
+pub fn then(
+  first: Task(a),
+  next: fn(a) -> Task(b),
+) -> Task(b) {
+  case first {
+    None -> None
+
+    Done(value) -> next(value)
+
+    Get(url, continue) ->
+      Get(url, fn(result) {
+        then(continue(result), next)
+      })
+
+    Post(url, body, continue) ->
+      Post(url, body, fn(result) {
+        then(continue(result), next)
+      })
+
+    WakeUp(delay_ms, continue) ->
+      WakeUp(delay_ms, fn(result) {
+        then(continue(result), next)
+      })
+  }
+}
+\end{lstlisting}
+
+Quando a primeira tarefa é \texttt{Done}, o valor está disponível para construir a próxima etapa. Quando é \texttt{None}, não há valor a fornecer, e a composição também resulta em \texttt{None}. Nos demais casos, a operação descrita é preservada, e sua continuação é modificada para incorporar a etapa seguinte.
+
+Essa implementação realiza a composição sobre a própria estrutura das tarefas. A função \texttt{then} não precisa acessar a rede ou aguardar um intervalo para construir a sequência. Essas ações pertencem à interpretação da descrição resultante.
+
+A composição também não determina automaticamente como uma falha HTTP deve ser tratada. Quando o valor produzido é um \texttt{Result}, cabe à continuação examinar seus casos e escolher entre prosseguir, produzir uma mensagem de falha ou terminar sem novo resultado.
+
+A representação de tarefas aproxima a interação com o ambiente de conceitos funcionais já utilizados no restante da biblioteca: tipos algébricos descrevem alternativas, funções representam continuações e a composição organiza etapas. Sua utilização permite discutir a diferença entre transformar dados e solicitar uma operação, mantendo explícita a maneira pela qual o resultado retorna à aplicação. O Apêndice~\ref{ap:codigo} apresenta uma aplicação completa que utiliza tarefas para realizar uma consulta HTTP, executada com o interpretador simulado.
+
+\subsection{Integração com o Sgleam e o SimpleCode}
+\label{subsec:integracao-show}
+
+A SHOW utiliza a infraestrutura do Sgleam para apresentar interfaces e receber interações. Na configuração web, o SimpleCode participa como hospedeiro da apresentação. A integração conecta a descrição produzida pela biblioteca aos mecanismos que atualizam a interface no navegador e encaminham os eventos ao programa.
+
+Essa organização distribui responsabilidades entre as partes do sistema. A SHOW constrói os elementos, produz o HTML e associa eventos a mensagens. O Sgleam oferece as operações pelas quais o programa se comunica com o ambiente. O SimpleCode apresenta o resultado no navegador e observa as interações realizadas sobre ele.
+
+O módulo \texttt{sgleam/system} declara as funções utilizadas nessa comunicação. Entre elas estão \texttt{show\_view}, que recebe o HTML, \texttt{next\_event}, que consulta a próxima entrada disponível, e \texttt{wait\_event}, que permite aguardar novos acontecimentos. A Listagem~\ref{lst:show-ffi} apresenta duas declarações dessa interface.
+
+\begin{lstlisting}[
+language=Gleam,
+caption={Declarações de comunicação com o ambiente.},
+label={lst:show-ffi}
+]
+@external(
+  javascript,
+  "../sgleam/sgleam_ffi.mjs",
+  "show_view",
+)
+pub fn show_view(html: String) -> Nil
+
+@external(
+  javascript,
+  "../sgleam/sgleam_ffi.mjs",
+  "next_event",
+)
+pub fn next_event() -> Result(Dynamic, Nil)
+\end{lstlisting}
+
+As anotações \texttt{@external} associam essas funções a implementações JavaScript fornecidas pela infraestrutura. Essa interface de funções externas permite que o código Gleam utilize os serviços disponíveis no ambiente sem incorporar os detalhes do navegador às funções de visualização e atualização.
+
+A função \texttt{show\_view} encaminha a apresentação ao mecanismo disponibilizado pelo Sgleam. No sentido inverso, \texttt{next\_event} retorna um valor dinâmico, pois os dados atravessam a fronteira entre o ambiente e o programa tipado. Por esse motivo, a decodificação descrita na Subseção~\ref{subsec:execucao-show} é necessária antes de produzir uma mensagem da aplicação.
+
+No SimpleCode, a classe \texttt{GuiView}, preexistente a este trabalho, concentra a apresentação de uma interface e o encaminhamento de suas interações. O conteúdo é inserido em uma região de Shadow DOM, reduzindo a interferência entre os estilos do ambiente de programação e os elementos produzidos pelo programa.
+
+A apresentação inicial cria a estrutura visual correspondente ao HTML recebido. Nas atualizações seguintes, a implementação utiliza a biblioteca \texttt{morphdom} para reconciliar a estrutura existente com a nova descrição. Portanto, produzir novamente o HTML na SHOW não implica, por si só, substituir integralmente todos os elementos apresentados.
+
+O hospedeiro também traduz os acontecimentos do navegador para o protocolo de eventos utilizado pela execução. Interações como clique, entrada textual e alteração de seleção precisam ser relacionadas ao identificador do tratador e aos dados pertinentes. A aplicação recebe posteriormente uma mensagem tipada, como a alteração de um nome ou a confirmação de uma escolha.
+
+Essa tradução concentra particularidades do navegador na integração. Por exemplo, a confirmação de um campo por meio da tecla Enter precisa ser reconhecida como uma interação específica, enquanto a alteração de uma caixa de seleção precisa transportar um valor booleano.
+
+Outro aspecto da integração é a correspondência entre o evento e a versão da interface apresentada. Como os identificadores de tratadores são atribuídos durante a renderização, uma nova descrição pode associar um mesmo número a outro componente. O hospedeiro verifica a correspondência entre a apresentação exibida e a produzida pela execução antes de encaminhar a interação.
+
+Esse cuidado evita interpretar uma ação originada em uma apresentação anterior utilizando as associações de uma nova apresentação. Assim, o transporte do evento precisa preservar não apenas seu conteúdo, mas também sua relação com o estado visual que o originou.
+
+A integração completa o ciclo da SHOW sem transferir as regras da aplicação ao navegador. O hospedeiro apresenta os elementos e coleta as interações; a biblioteca converte essas informações em mensagens; e a função \texttt{update} continua responsável por decidir como o modelo deve mudar.
+
+\subsection{Aplicações demonstrativas}
+\label{subsec:exemplos-show}
+
+As aplicações demonstrativas apresentam a utilização da biblioteca em situações de complexidade crescente. Um contador permite observar a estrutura mínima de uma aplicação, dois grupos de opções demonstram seleções independentes e um formulário reúne diferentes componentes e mensagens com dados associados. A descrição de tarefas acrescenta exemplos de organização das operações e de seus resultados.
+
+A Listagem~\ref{lst:show-contador} apresenta um contador construído com a \texttt{SimpleApp}. O modelo é um inteiro, e o tipo \texttt{Msg} representa as três operações disponíveis.
+
+\begin{lstlisting}[
+language=Gleam,
+caption={Contador construído com a SimpleApp.},
+label={lst:show-contador}
+]
+import gleam/int
+import sgleam/show/button
+import sgleam/show/element.{type Element}
+import sgleam/show/layout
+import sgleam/show/simple_app
+import sgleam/show/text
+
+pub type Msg {
+  Incrementar
+  Decrementar
+  Reiniciar
+}
+
+fn init() -> Int {
+  0
+}
+
+fn update(model: Int, message: Msg) -> Int {
+  case message {
+    Incrementar -> model + 1
+    Decrementar -> model - 1
+    Reiniciar -> 0
+  }
+}
+
+fn view(model: Int) -> Element(Msg) {
+  layout.column([
+    text.new("Valor: " <> int.to_string(model))
+      |> text.done,
+    layout.row([
+      button.new("+")
+        |> button.on_press(Incrementar)
+        |> button.done,
+      button.new("-")
+        |> button.on_press(Decrementar)
+        |> button.done,
+      button.new("Reiniciar")
+        |> button.on_press(Reiniciar)
+        |> button.done,
+    ])
+      |> layout.done,
+  ])
+  |> layout.done
+}
+
+pub fn main() {
+  simple_app.create(init, view, update)
+  |> simple_app.run
+}
+\end{lstlisting}
+
+A inicialização produz zero. A atualização utiliza correspondência de padrões para determinar o próximo valor, e a visualização descreve o texto e os botões a partir do modelo recebido. As mensagens associadas aos botões não alteram diretamente o inteiro: elas indicam qual transformação deve ser calculada por \texttt{update}.
+
+O exemplo também mostra a composição dos elementos. Os botões são organizados em uma linha, que é inserida em uma coluna juntamente com o texto. Como os agrupamentos resultam em elementos, a composição utiliza o mesmo tipo empregado pelos componentes individuais.
+
+
+A Figura~\ref{fig:show-contador} apresenta a interface produzida pela listagem após um incremento. O valor exibido corresponde ao modelo atualizado, e os três botões permitem incrementar, decrementar e reiniciar o contador.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.25\textwidth]{fig/contador.pdf}
+\caption{Interface do contador construído com a SimpleApp.}
+\label{fig:show-contador}
+\fonte{Elaboração própria.}
+\end{figure}
+
+A construção do contador também pode seguir as etapas do projeto sistemático de programas discutido no Capítulo~\ref{cap:fundamentos} \cite{felleisen2018htdp}. A definição de dados corresponde ao modelo, um inteiro, e ao tipo \texttt{Msg}, que possui um caso para cada acontecimento relevante. As assinaturas de \texttt{update} e \texttt{view} são determinadas por esses tipos. Como as duas funções são puras, os exemplos podem ser escritos antes da implementação e verificados com o módulo \texttt{sgleam/check}, como mostra a Listagem~\ref{lst:show-contador-exemplos}. A implementação de \texttt{update}, por fim, segue a forma do tipo \texttt{Msg}, com um ramo do \texttt{case} para cada mensagem.
+
+\begin{lstlisting}[
+language=Gleam,
+caption={Exemplos para as funções do contador.},
+label={lst:show-contador-exemplos}
+]
+pub fn update_examples() {
+  check.eq(update(4, Incrementar), 5)
+  check.eq(update(4, Decrementar), 3)
+  check.eq(update(4, Reiniciar), 0)
+}
+
+pub fn view_examples() {
+  check.true(string.contains(html.to_html(view(4)), "Valor: 4"))
+}
+\end{lstlisting}
+
+Os exemplos de \texttt{update} verificam a transformação produzida por cada mensagem. Os de \texttt{view} convertem a interface em texto com \texttt{html.to\_html} e verificam o valor apresentado. Esses exemplos são executados pelo comando \texttt{sgleam test} e não dependem do navegador.
+
+O mesmo procedimento pode ser empregado em aplicações com modelos compostos: primeiro se definem os dados e as mensagens, depois se elaboram casos para a transformação do estado e para a apresentação esperada. Essa organização orienta a leitura do formulário e a verificação técnica descrita no Capítulo~\ref{cap:analise}.
+
+Outro exemplo apresenta dois grupos de opções independentes. Cada grupo oferece as mesmas alternativas, mas mantém sua própria seleção no modelo. A Listagem~\ref{lst:show-opcoes} apresenta o código completo dessa aplicação.
+
+\begin{lstlisting}[
+language=Gleam,
+caption={Aplicação com dois grupos de opções independentes.},
+label={lst:show-opcoes}
+]
+import gleam/option.{type Option, None, Some}
+import sgleam/show/button
+import sgleam/show/element.{type Element}
+import sgleam/show/layout
+import sgleam/show/radio_group
+import sgleam/show/simple_app
+import sgleam/show/text
+
+type Tamanho {
+  Pequeno
+  Medio
+  Grande
+}
+
+type Model {
+  Model(
+    first: Option(Tamanho),
+    second: Option(Tamanho),
+  )
+}
+
+type Msg {
+  First(Tamanho)
+  Second(Tamanho)
+  Clear
+}
+
+fn init() -> Model {
+  Model(None, Some(Medio))
+}
+
+fn update(model: Model, message: Msg) -> Model {
+  case message {
+    First(value) ->
+      Model(..model, first: Some(value))
+
+    Second(value) ->
+      Model(..model, second: Some(value))
+
+    Clear ->
+      Model(None, None)
+  }
+}
+
+fn nome(selecao: Option(Tamanho)) -> String {
+  case selecao {
+    None -> "Nenhum"
+    Some(Pequeno) -> "pequeno"
+    Some(Medio) -> "medio"
+    Some(Grande) -> "grande"
+  }
+}
+
+fn tamanhos(
+  selecao: Option(Tamanho),
+  rotulo: String,
+  mensagem: fn(Tamanho) -> Msg,
+) -> Element(Msg) {
+  let grupo = case selecao {
+    None -> radio_group.new()
+    Some(value) ->
+      radio_group.new()
+      |> radio_group.select(value)
+  }
+
+  grupo
+  |> radio_group.label(rotulo)
+  |> radio_group.option(Pequeno, "Pequeno")
+  |> radio_group.option(Medio, "Médio")
+  |> radio_group.option(Grande, "Grande")
+  |> radio_group.on_select(mensagem)
+  |> radio_group.done
+}
+
+fn view(model: Model) -> Element(Msg) {
+  layout.column([
+    text.new("Primeiro: " <> nome(model.first))
+      |> text.done,
+    tamanhos(model.first, "Primeiro tamanho", First),
+    text.new("Segundo: " <> nome(model.second))
+      |> text.done,
+    tamanhos(model.second, "Segundo tamanho", Second),
+    button.new("Limpar seleções")
+      |> button.on_press(Clear)
+      |> button.done,
+  ])
+  |> layout.done
+}
+
+pub fn main() {
+  simple_app.create(init, view, update)
+  |> simple_app.run
+}
+\end{lstlisting}
+
+O tipo \texttt{Tamanho} define as alternativas e os dois campos \texttt{Option(Tamanho)} permitem representar escolhas independentes, inclusive a ausência de seleção. As mensagens \texttt{First} e \texttt{Second} atualizam apenas o campo correspondente, enquanto \texttt{Clear} limpa ambos. A função \texttt{tamanhos} reutiliza uma única construção de grupo, parametrizada pelo valor selecionado, pelo rótulo e pela função que produz a mensagem. Isso explicita como tipos algébricos, componentes reutilizáveis e mensagens permitem manter estados independentes na mesma interface.
+
+A Figura~\ref{fig:show-opcoes} apresenta a interface após a seleção da alternativa grande no primeiro grupo. O segundo mantém a alternativa média definida na inicialização, evidenciando a independência entre as duas seleções.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.26\textwidth]{fig/opcoes.pdf}
+\caption{Grupos de opções com seleções independentes.}
+\label{fig:show-opcoes}
+\fonte{Elaboração própria.}
+\end{figure}
+
+A aplicação utiliza a mesma estrutura de \texttt{init}, \texttt{update} e \texttt{view} do contador, mas acrescenta a representação explícita de uma seleção opcional por grupo. Essa estrutura é apresentada integralmente aqui, sem repetir seu funcionamento nas demais seções.
+
+Uma aplicação mais abrangente é o formulário de inscrição em uma oficina, apresentado na Figura~\ref{fig:show-formulario}. O exemplo reúne texto, campo de entrada, área de texto, caixa de seleção, grupo de opções, seletor, link, botões e agrupamentos.
+
+\begin{figure}[H]
+\centering
+\includegraphics[
+  width=0.95\textwidth
+]{fig/componentes-simple-app.pdf}
+\caption{Formulário de inscrição construído com a SimpleApp.}
+\label{fig:show-formulario}
+\fonte{Elaboração própria.}
+\end{figure}
+
+Nesse formulário, o modelo reúne o nome do participante, a oficina escolhida, a modalidade, as expectativas e a preferência por receber material complementar. As interações produzem mensagens que atualizam os campos correspondentes. A confirmação modifica o estado para apresentar um resumo dos dados, enquanto a limpeza retorna o formulário à configuração inicial. O código completo dessa aplicação é apresentado no Apêndice~\ref{ap:codigo}. Assim como no contador, os tipos do modelo e das mensagens oferecem uma referência para elaborar exemplos de atualização e verificar as informações descritas pela visualização.
+
+A apresentação do resumo depende do estado da aplicação. Dessa maneira, o exemplo permite observar como uma alteração nos dados pode modificar não apenas o conteúdo de um campo, mas também as informações exibidas pela interface.
+
+Os dados permanecem locais durante a execução, sem envio ou persistência. Por isso, o exemplo utiliza a \texttt{SimpleApp}: os comportamentos demonstrados podem ser representados por transformações diretas do modelo.
+
+Para apresentar a interface \texttt{App}, o foco recai sobre a associação entre mudanças de estado e descrições de tarefas. Uma mensagem que solicita uma consulta pode, por exemplo, alterar o modelo para indicar uma operação pendente e retornar a tarefa correspondente. Posteriormente, uma mensagem com o resultado permite atualizar o conteúdo apresentado.
+
+As diferentes formas de descrição estão reunidas na Listagem~\ref{lst:show-exemplos-tarefas}. Os trechos demonstram a construção das tarefas e das mensagens de retorno; a realização das operações descritas pertence à camada de interpretação.
+
+\begin{lstlisting}[
+language=Gleam,
+caption={Exemplos de construção de tarefas e mensagens.},
+label={lst:show-exemplos-tarefas}
+]
+import sgleam/task
+
+pub type Msg {
+  ConsultaConcluida(Result(String, task.HttpError))
+  EnvioConcluido(Result(String, task.HttpError))
+  IntervaloConcluido
+}
+
+fn sem_operacao() -> task.Task(Msg) {
+  task.none()
+}
+
+fn mensagem_disponivel() -> task.Task(Msg) {
+  task.done(IntervaloConcluido)
+}
+
+fn consultar(url: String) -> task.Task(Msg) {
+  use resultado <- task.get(url)
+  task.done(ConsultaConcluida(resultado))
+}
+
+fn enviar(
+  url: String,
+  conteudo: String,
+) -> task.Task(Msg) {
+  let body = task.string_body(
+    "text/plain",
+    conteudo,
+  )
+
+  use resultado <- task.post(url, body)
+  task.done(EnvioConcluido(resultado))
+}
+
+fn aguardar() -> task.Task(Msg) {
+  use _ <- task.wake_up(1000)
+  task.done(IntervaloConcluido)
+}
+\end{lstlisting}
+
+A função \texttt{sem\_operacao} representa uma transição sem resultado adicional de tarefa. A função \texttt{mensagem\_disponivel} produz diretamente uma mensagem. As funções \texttt{consultar} e \texttt{enviar} descrevem solicitações e preservam o resultado completo nas mensagens, permitindo que a atualização diferencie sucesso e falha. Por fim, \texttt{aguardar} descreve o retorno após um intervalo.
+
+A composição pode organizar essas descrições em etapas. A Listagem~\ref{lst:show-sequencia} apresenta uma solicitação de espera seguida pela descrição de uma consulta.
+
+\begin{lstlisting}[
+language=Gleam,
+caption={Composição de uma espera com uma consulta.},
+label={lst:show-sequencia}
+]
+fn consultar_depois(url: String) -> task.Task(Msg) {
+  let espera = task.wake_up(1000, fn(_) {
+    task.done(Nil)
+  })
+
+  use _ <- task.then(espera)
+  consultar(url)
+}
+\end{lstlisting}
+
+Nesse caso, a primeira tarefa produz \texttt{Nil} como valor intermediário. A função \texttt{then} utiliza sua conclusão para construir a consulta. O resultado final continua sendo uma mensagem do tipo \texttt{Msg}, que pode ser encaminhada ao ciclo da aplicação.
+
+Os exemplos permitem relacionar a utilização da biblioteca aos conceitos apresentados na fundamentação. O contador evidencia funções de transformação e mensagens tipadas; os grupos de opções demonstram a independência das seleções; o formulário explora modelagem de dados e composição de componentes; e as tarefas apresentam continuações e composição de operações. Dessa forma, a SHOW oferece situações concretas nas quais os conceitos funcionais participam da construção e da organização de programas interativos.

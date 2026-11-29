@@ -1,0 +1,13 @@
+\begin{tikzpicture}[node distance=.5cm and .8cm]
+\node[fluxo,minimum width=3.0cm] (a) {Aplicação com SHOW\\\texttt{init/update/view}};
+\node[fluxo,right=of a,minimum width=3.0cm] (s) {SHOW\\componentes e ciclo};
+\node[fluxo,right=1.4cm of s,minimum width=3.0cm] (h) {SimpleCode\\\texttt{GuiView}};
+\node[legenda,below=.3cm of a] {Código do estudante};
+\node[legenda,below=.3cm of h] {Apresentação no DOM};
+\draw[seta] (a) -- (s);
+\draw[seta] ([yshift=.2cm]s.east) -- node[legenda,above]{HTML/FFI} ([yshift=.2cm]h.west);
+\draw[seta] ([yshift=-.2cm]h.west) -- node[legenda,below]{eventos} ([yshift=-.2cm]s.east);
+\node[fluxo,below=1.15cm of s,minimum width=5cm] (t) {\texttt{sgleam/task}\\descrições e interpretador de tarefas};
+\draw[seta] ([xshift=-.6cm]s.south) -- node[legenda,left]{tarefa} ([xshift=-.6cm]t.north);
+\draw[seta] ([xshift=.6cm]t.north) -- node[legenda,right]{mensagens} ([xshift=.6cm]s.south);
+\end{tikzpicture}

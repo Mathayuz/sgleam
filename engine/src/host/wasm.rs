@@ -11,6 +11,21 @@ mod ffi {
         pub fn draw_view(str: *const u8, len: usize);
         pub fn next_event(str: *mut u8, len: usize) -> usize;
         pub fn wait_event(timeout_ms: i32) -> i32;
+        // One request, followed by reading its cached UTF-8 body. Never retry
+        // the HTTP operation to grow the response buffer (especially a POST).
+        pub fn http_request(
+            method: *const u8,
+            method_len: usize,
+            url: *const u8,
+            url_len: usize,
+            content_type: *const u8,
+            content_type_len: usize,
+            content: *const u8,
+            content_len: usize,
+            has_body: i32,
+        ) -> i32;
+        pub fn http_response_len() -> usize;
+        pub fn http_response_read(buf: *mut u8, len: usize) -> usize;
         pub fn draw_svg(str: *const u8, len: usize);
 
         /// Returns the kind of the event waiting in the page, as an index
@@ -77,6 +92,33 @@ pub fn next_event() -> Option<String> {
 
 pub fn wait_event(timeout_ms: i32) -> i32 {
     unsafe { ffi::wait_event(timeout_ms) }
+}
+
+pub fn http_request(
+    method: String,
+    url: String,
+    content_type: String,
+    content: String,
+    has_body: bool,
+) -> (i32, String) {
+    let status = unsafe {
+        ffi::http_request(
+            method.as_ptr(),
+            method.len(),
+            url.as_ptr(),
+            url.len(),
+            content_type.as_ptr(),
+            content_type.len(),
+            content.as_ptr(),
+            content.len(),
+            i32::from(has_body),
+        )
+    };
+    let len = unsafe { ffi::http_response_len() };
+    let mut bytes = vec![0; len];
+    let copied = unsafe { ffi::http_response_read(bytes.as_mut_ptr(), bytes.len()) };
+    bytes.truncate(copied.min(len));
+    (status, String::from_utf8_lossy(&bytes).into_owned())
 }
 
 pub fn draw_svg(str: String) {

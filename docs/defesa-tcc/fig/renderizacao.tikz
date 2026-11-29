@@ -1,0 +1,9 @@
+\begin{tikzpicture}[node distance=.6cm and .8cm]
+\node[fluxo,minimum width=2.8cm] (e) {\texttt{Element(Msg)}\\árvore de componentes};
+\node[fluxo,right=of e,minimum width=2.4cm] (r) {\texttt{render}\\percurso recursivo};
+\node[fluxo,right=1.0cm of r,yshift=.65cm,minimum width=3.3cm] (h) {HTML\\\texttt{data-sgleam-*}};
+\node[fluxo,right=1.0cm of r,yshift=-.8cm,minimum width=3.3cm] (d) {Dicionário\\identificador e tratador};
+\draw[seta] (e) -- (r);
+\draw[seta] (r.east) -- ++(.35,0) |- (h.west);
+\draw[seta] (r.east) -- ++(.35,0) |- (d.west);
+\end{tikzpicture}

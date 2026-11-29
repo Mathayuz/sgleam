@@ -22,6 +22,8 @@ pub fn stop_when(
   application.stop_when(app, predicate)
 }
 
+/// Runs tasks with the real web interpreter in an integrated browser host.
+/// For deterministic simulation, supply a fake interpreter to run_with.
 pub fn run(app: App(model, msg)) -> Nil {
   application.run(app)
 }

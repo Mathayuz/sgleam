@@ -1,0 +1,27 @@
+\usetikzlibrary{shapes.geometric}
+\begin{tikzpicture}[
+  etapa/.style={fluxo,text width=2.85cm,minimum height=0.9cm,font=\scriptsize,inner sep=5pt},
+  decisao/.style={diamond,draw=showTeal,thick,aspect=2.3,align=center,text width=1.65cm,font=\scriptsize,inner sep=2pt}
+]
+\node[etapa] (render) at (0,0) {\textbf{Apresentar a interface}\\
+  \texttt{view} $\rightarrow$ \texttt{render}\\
+  $\rightarrow$ \texttt{show\_view}};
+\node[etapa] (task) at (4.25,0) {\textbf{Interpretar a tarefa}\\
+  Acrescentar as mensagens\\
+  às que estavam pendentes};
+\node[decisao] (pending) at (8.5,0) {Há mensagem\\pendente?};
+\node[etapa] (update) at (4.25,-2.5) {\textbf{Atualizar o estado}\\
+  \texttt{update(modelo, mensagem)}\\
+  Novo modelo e nova tarefa};
+\node[etapa] (event) at (8.5,-2.5) {\textbf{Receber ou aguardar evento}\\
+  Converter um evento válido\\
+  em mensagem da aplicação};
+\draw[seta] (render) -- (task);
+\draw[seta] (task) -- (pending);
+\draw[seta] (pending.south) -- ++(0,-0.55)
+  -| node[legenda,pos=.35,above]{sim: retirar a próxima mensagem} (update.north);
+\draw[seta] (pending.east) -- ++(0.55,0)
+  |- node[legenda,pos=.25,right]{não} (event.east);
+\draw[seta] (event) -- (update);
+\draw[seta] (update.west) -| (render.south);
+\end{tikzpicture}

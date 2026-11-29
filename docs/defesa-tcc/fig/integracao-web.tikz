@@ -1,0 +1,26 @@
+\begin{tikzpicture}[
+  etapa/.style={fluxo,text width=4.4cm,minimum height=0.95cm,font=\scriptsize,inner sep=5pt}
+]
+\node[font=\small\bfseries,text=showTeal] at (0,0.95) {Worker do SimpleCode};
+\node[font=\small\bfseries,text=showTeal] at (7.3,0.95) {Página do SimpleCode};
+\node[etapa] (envio) at (0,0) {\textbf{Programa SHOW}\\
+  Gerar o HTML e chamar \texttt{show\_view}};
+\node[etapa] (dom) at (7.3,0) {\textbf{Apresentar a interface}\\
+  \texttt{GuiView/morphdom} atualiza o DOM};
+\node[etapa] (captura) at (7.3,-1.65) {\textbf{Capturar a interação}\\
+  Ler o identificador \texttt{data-sgleam-*}\\
+  e o valor informado pelo usuário};
+\node[etapa] (receber) at (0,-1.65) {\textbf{Receber: \texttt{next\_event}}\\
+  Obter o próximo evento disponível\\
+  Sem evento: \texttt{wait\_event} aguarda};
+\node[etapa] (update) at (0,-3.25) {\textbf{Interpretar e atualizar}\\
+  Produzir a mensagem e calcular o novo modelo};
+\draw[seta] (envio) -- node[legenda,above]{HTML} (dom);
+\draw[seta] (dom) -- (captura);
+\draw[seta] (captura) -- node[legenda,above]{identificador\\e valor} (receber);
+\draw[seta] (receber) -- (update);
+\draw[seta] (update.west) -- ++(-0.55,0) |- (envio.west);
+\node[align=left,font=\scriptsize,text width=4.4cm] at (7.3,-3.25) {
+  \texttt{wait\_event} também permite responder ao encerramento da execução.
+};
+\end{tikzpicture}

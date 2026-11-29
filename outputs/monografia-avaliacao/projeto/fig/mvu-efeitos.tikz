@@ -1,0 +1,28 @@
+\begin{tikzpicture}[
+  box/.style={draw,rounded corners,align=center,text width=2.65cm,minimum height=1.05cm,font=\small},
+  external/.style={box,dashed},
+  flow/.style={-{Stealth[length=2.5mm]},thick}
+]
+\node[box] (init) at (0,0) {\textbf{Init}\\Modelo e tarefa inicial};
+\node[box] (model) at (0,-2.2) {\textbf{Model}\\Estado imutável};
+\node[box] (view) at (0,-4.5) {\textbf{View}\\Descrição da interface};
+\node[box] (ui) at (0,-6.8) {\textbf{Interface}\\Interação do usuário};
+\node[box] (update) at (4.5,-2.2) {\textbf{Update}\\Novo modelo e tarefa};
+\node[box] (msg) at (4.5,-6.8) {\textbf{Mensagem}\\Entrada para update};
+\node[box] (task) at (9,-2.2) {\textbf{Task}\\Descrição do pedido};
+\node[external] (effect) at (9,-4.5) {\textbf{Ambiente de efeitos}\\Realização da operação};
+\node[box] (result) at (9,-6.8) {\textbf{Continuação}\\Resultado em mensagem};
+\draw[flow] (init) -- (model);
+\draw[flow] (init.east) -- (9,0) -- node[right,font=\footnotesize,align=left]{tarefa\\inicial} (task.north);
+\draw[flow] (model) -- (view);
+\draw[flow] (view) -- (ui);
+\draw[flow] (ui) -- node[below,font=\footnotesize]{evento} (msg);
+\draw[flow] (msg) -- (update);
+\draw[flow] (update) -- (model);
+\draw[flow] (model.north east) -- ++(0,.7) -| node[pos=.5,above,font=\footnotesize]{modelo atual} (update.north);
+\draw[flow] (update) -- node[above,font=\footnotesize]{tarefa} (task);
+\draw[flow] (task) -- node[right,font=\footnotesize]{pedido} (effect);
+\draw[flow] (effect) -- node[right,font=\footnotesize]{resultado} (result);
+\draw[flow] (result) -- (msg);
+\end{tikzpicture}
+

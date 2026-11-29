@@ -1,0 +1,10 @@
+\begin{tikzpicture}[node distance=0.7cm and 1.05cm]
+\node[fluxo,minimum width=2.5cm] (m) {Modelo\\estado imutável};
+\node[fluxo,right=of m,minimum width=2.5cm] (v) {\texttt{view}\\interface declarativa};
+\node[fluxo,right=of v,minimum width=2.5cm] (i) {Interface\\interações};
+\node[fluxo,below=1.0cm of v,minimum width=2.5cm] (u) {\texttt{update(model, msg)}\\novo modelo};
+\draw[seta] (m) -- (v);
+\draw[seta] (v) -- (i);
+\draw[seta] (i.south) |- node[legenda,pos=.25,right]{mensagem\\tipada} (u.east);
+\draw[seta] (u.west) -| (m.south);
+\end{tikzpicture}

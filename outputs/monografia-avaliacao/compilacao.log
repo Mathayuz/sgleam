@@ -1,0 +1,37 @@
+note: "version 2" Tectonic command-line interface activated
+note: using only cached resource files
+note: Running TeX ...
+Fontconfig error: Cannot load default config file: No such file: (null)
+warning: main.tex:374: Overfull \hbox (2.40706pt too wide) in paragraph at lines 7--374
+warning: doc/5-trabalhos-relacionados:12: Overfull \hbox (3.66289pt too wide) in paragraph at lines 12--12
+warning: doc/6-desenvolvimento:246: Overfull \hbox (19.2286pt too wide) in paragraph at lines 245--246
+warning: doc/6-desenvolvimento:386: Overfull \hbox (16.63228pt too wide) in paragraph at lines 380--386
+warning: doc/apendice-codigo.tex:88: 
+Missing character: There is no ��� ("2014) in font ec-lmtt10!
+warning: could not represent character "—" (0x2014) in font "ec-lmtt10"
+warning:   you may need to load the `fontspec` package and use (e.g.) \setmainfont to
+warning:   choose a different font that covers the unrepresentable character(s)
+note: Running BibTeX on main.aux ...
+note: Rerunning TeX because bibtex was run ...
+warning: main.tex:374: Overfull \hbox (2.40706pt too wide) in paragraph at lines 7--374
+warning: doc/5-trabalhos-relacionados:12: Overfull \hbox (3.66289pt too wide) in paragraph at lines 12--12
+warning: doc/6-desenvolvimento:246: Overfull \hbox (19.2286pt too wide) in paragraph at lines 245--246
+warning: doc/6-desenvolvimento:386: Overfull \hbox (16.63228pt too wide) in paragraph at lines 380--386
+warning: doc/apendice-codigo.tex:88: 
+Missing character: There is no ��� ("2014) in font ec-lmtt10!
+warning: could not represent character "—" (0x2014) in font "ec-lmtt10"
+warning:   you may need to load the `fontspec` package and use (e.g.) \setmainfont to
+warning:   choose a different font that covers the unrepresentable character(s)
+warning: warnings were issued by the TeX engine; use --print and/or --keep-logs for details.
+note: Running xdvipdfmx ...
+note: Writing `main.log` (40.3544921875 KiB)
+note: Writing `main.bbl` (5.3779296875 KiB)
+note: Writing `main.toc` (4.333984375 KiB)
+note: Not writing `main.idx`: it would be empty.
+note: Writing `main.pdf` (480.017578125 KiB)
+note: Writing `main.lol` (3.072265625 KiB)
+note: Writing `main.aux` (29.71484375 KiB)
+note: Writing `main.brf` (1.8583984375 KiB)
+note: Writing `main.blg` (542 B)
+note: Writing `main.lot` (540 B)
+note: Writing `main.lof` (1.189453125 KiB)

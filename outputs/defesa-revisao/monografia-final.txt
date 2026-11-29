@@ -1,0 +1,2918 @@
+PÁGINA PDF 1
+Universidade Estadual de Maringá
+Centro de Tecnologia
+Departamento de Informática
+SHOW: uma biblioteca educativa para interfaces
+gráficas interativas no Sgleam
+Matheus Cenerini Jacomini
+TCC-2026
+Maringá - Paraná
+2026
+
+PÁGINA PDF 2
+Universidade Estadual de Maringá
+Centro de Tecnologia
+Departamento de Informática
+SHOW: uma biblioteca educativa para interfaces
+gráficas interativas no Sgleam
+Matheus Cenerini Jacomini
+TCC-2026
+Trabalho de Conclusão de Curso apresentado à
+Universidade Estadual de Maringá, como parte
+dos requisitos necessários à obtenção do título de
+Bacharel em Ciência da Computação.
+Orientador: Marco Aurélio Lopes Barbosa
+Banca: André Felipe Ribeiro Cordeiro
+Banca: Wagner Igarashi
+Maringá - Paraná
+2026
+
+PÁGINA PDF 3
+Agradecimentos
+Agradeço, primeiramente, à minha família, em especial à minha mãe, Jacqueline,
+ao meu pai, Alisson, e ao meu irmão, Davi, por todo o apoio e motivação ao longo da
+minha vida. Obrigado por estarem ao meu lado em cada etapa dessa caminhada, por
+acreditarem em mim e por proporcionarem as condições para que eu chegasse até aqui.
+Ao meu orientador, professor Marco Aurélio Lopes Barbosa, agradeço pela oportuni-
+dade, pela paciência e por todo o conhecimento compartilhado durante o desenvolvimento
+deste trabalho, e durante as discplinas que tive com o senhor como professor. Sua didática
+e facilidade de transformar assuntos complexos em algo simples é inspirador.
+Agradeço também aos membros da banca examinadora pela disponibilidade em
+avaliar este trabalho e pelas contribuições para seu aperfeiçoamento. Estendo esse agra-
+decimento a todos os professores que fizeram parte da minha formação, desde o ensino
+fundamental até a universidade.
+Aos meus amigos da vida: Otávio, Lucas e Natan, que conheço desde antes da
+entrada na universidade, agradeço pela amizade de longa data, pelas conversas, e por
+continuarem presentes mesmo após ficarmos mais distantes nesse momento das nossas vidas.
+Aos amigos que convivi durante a graduação, Caetano, Lorenzo, Vitor, Mateus Scarpin,
+Gabriel Libardi, Lucas Fratus, Victor, e tantos outros que pude conhecer e conversar ao
+longo desses quatro anos, tenho certeza que vocês terão muito sucesso, onde quer que
+estejam.
+Ao PET-Informática, agradeço pelas oportunidades de aprendizado e desenvol-
+vimento e por todas as pessoas que pude conhecer. Fazer parte desse grupo foi uma
+das experiências mais importantes da minha graduação, permitindo que eu aprendesse e
+crescesse para além da sala de aula. Em especial, agradeço à professora Aline, tutora do
+grupo, pela dedicação e comprometimento ao longo da minha graduação.
+À minha namorada, Naylla, agradeço por ter te conhecido e por estar comigo nessa
+trajetória final da minha vida acadêmica, sempre me apoiando, e transformando esse fim
+de ano em algo mais leve e importante.
+Por fim, agradeço a você, leitor, que dedica parte do seu tempo à leitura deste
+trabalho. Espero que, de alguma forma, os conhecimentos aqui apresentados possam lhe
+ser úteis, e ajude no que você está em busca.
+
+PÁGINA PDF 4
+“Eu confundia o céu com estrelas refletidas durante a noite na superfície de um lago.”
+(Andrzej Sapkowski,Tempo do Desprezo)
+
+PÁGINA PDF 5
+Resumo
+Na disciplina de Programação Funcional da Universidade Estadual de Maringá
+(UEM), programas interativos são construídos com o Sgleam, um ambiente de ensino
+baseado na linguagem Gleam, e executados no navegador por meio do SimpleCode,
+um editor web que integra o Sgleam. Até então, esses programas se limitavam
+a imagens atualizadas por eventos de relógio e de teclado, sem componentes de
+formulário nem acesso a dados externos. Este trabalho apresenta a SHOW, uma
+biblioteca educativa desenvolvida em Gleam e integrada a esses ambientes, que
+permite construir interfaces com textos, botões, campos de texto, caixas de seleção e
+outros componentes. A biblioteca adota o padrão Model-View-Update, inspirado na
+The Elm Architecture, combinando estado imutável, mensagens tipadas e descrição
+declarativa da interface, e representa pedidos HTTP e temporizadores como tarefas
+descritaspordados.TestesautomatizadosnoSgleamenoSimpleCodeverificaramque
+as interfaces são apresentadas, que as interações produzem as mensagens esperadas e
+que as tarefas são processadas na ordem prevista. Uma avaliação aplicada após uma
+aula prática, com 16 respostas de estudantes, indicou percepções predominantemente
+positivas sobre a visualização das interfaces e a utilidade da SHOW na disciplina.
+Palavras-chave: Sgleam. Ensino de programação. Programação funcional. Gleam.
+Single Page Applications. Interfaces reativas.
+
+PÁGINA PDF 6
+Abstract
+In the Functional Programming course at the State University of Maringá (UEM),
+interactive programs are built with Sgleam, a teaching environment based on the
+Gleam language, and run in the browser through SimpleCode, a web editor that
+integrates Sgleam. Until now, these programs were limited to images updated by clock
+and keyboard events, with no form components and no access to external data. This
+work presents SHOW, an educational library developed in Gleam and integrated into
+these environments, which allows building interfaces with text, buttons, text fields,
+checkboxes, and other components. The library adopts the Model-View-Update
+pattern, inspired by The Elm Architecture, combining immutable state, typed
+messages, and declarative interface descriptions, and represents HTTP requests and
+timers as tasks described by data. Automated tests in Sgleam and SimpleCode verified
+that interfaces are displayed, that interactions produce the expected messages, and
+that tasks are processed in the expected order. An evaluation following a practical
+class, with 16 student responses, indicated predominantly positive perceptions of
+interface visualization and the usefulness of SHOW in the course.
+Keywords: Sgleam. Programming education. Functional programming. Gleam.
+Single-page applications. Reactive interfaces.
+
+PÁGINA PDF 7
+Listagens de código
+1 Recebimento de uma função como argumento. . . . . . . . . . . . . . . . . 17
+2 Encadeamento de transformações em Gleam. . . . . . . . . . . . . . . . . . 18
+3 Representação de mensagens e atualização de um contador. . . . . . . . . . 19
+4 Contratos das funções das interfaces de aplicação. . . . . . . . . . . . . . . 33
+5 Representação dos elementos de interface. . . . . . . . . . . . . . . . . . . 34
+6 Construção e configuração de um botão. . . . . . . . . . . . . . . . . . . . 35
+7 Representação e configuração de um botão. . . . . . . . . . . . . . . . . . . 36
+8 Construção e configuração de um campo de texto. . . . . . . . . . . . . . . 37
+9 Representação interna do campo de texto. . . . . . . . . . . . . . . . . . . 37
+10 Construção e configuração de uma caixa de seleção. . . . . . . . . . . . . . 38
+11 Composição de elementos em linhas e colunas. . . . . . . . . . . . . . . . . 38
+12 Entrada do processo de geração de HTML. . . . . . . . . . . . . . . . . . . 40
+13 Registro de tratadores durante a renderização. . . . . . . . . . . . . . . . . 41
+14 Representação de eventos e tratadores. . . . . . . . . . . . . . . . . . . . . 42
+15 Conversão de um evento em mensagem. . . . . . . . . . . . . . . . . . . . . 43
+16 Adaptação interna das funções da SimpleApp. . . . . . . . . . . . . . . . . 44
+17 Entrada do ciclo com um interpretador de tarefas. . . . . . . . . . . . . . . 45
+18 Representação das tarefas. . . . . . . . . . . . . . . . . . . . . . . . . . . . 46
+19 Descrição de uma consulta e de sua mensagem de retorno. . . . . . . . . . 48
+20 Composição sequencial de tarefas. . . . . . . . . . . . . . . . . . . . . . . . 48
+21 Declarações de comunicação com o ambiente. . . . . . . . . . . . . . . . . . 49
+22 Contador construído com a SimpleApp. . . . . . . . . . . . . . . . . . . . . 51
+23 Exemplos para as funções do contador. . . . . . . . . . . . . . . . . . . . . 53
+24 Aplicação com dois grupos de opções independentes. . . . . . . . . . . . . . 53
+25 Exemplos de construção de tarefas e mensagens. . . . . . . . . . . . . . . . 58
+26 Composição de uma espera com uma consulta. . . . . . . . . . . . . . . . . 59
+A.1 Formulário de inscrição (examples/simple_workshop.gleam). . . . . . . . 72
+A.2 Consulta HTTP com tarefas (examples/app_http.gleam). . . . . . . . . . 75
+
+PÁGINA PDF 8
+Lista de ilustrações
+Figura 1 – Fluxo básico da arquitetura Model-View-Update. . . . . . . . . . . . . 23
+Figura 2 – Organização conceitual do fluxo MVU com pedidos de efeitos. . . . . . 25
+Figura 3 – Arquitetura de execução do Sgleam no navegador. . . . . . . . . . . . . 27
+Figura 4 – Organização dos principais módulos e camadas utilizados pela SHOW. 32
+Figura 5 – Sequência de atualização da interface e retorno de uma tarefa na SHOW.33
+Figura 6 – Interface do contador construído com a SimpleApp. . . . . . . . . . . . 53
+Figura 7 – Grupos de opções com seleções independentes. . . . . . . . . . . . . . . 56
+Figura 8 – Formulário de inscrição construído com a SimpleApp. . . . . . . . . . . 57
+Figura 9 – Distribuição das notas por item da avaliação da SHOW . . . . . . . . . 64
+
+PÁGINA PDF 9
+Lista de tabelas
+Tabela 1 – Comparação entre a SHOW e trabalhos relacionados . . . . . . . . . . 29
+Tabela 2 – Propriedades verificadas e testes correspondentes . . . . . . . . . . . . 62
+Tabela 3 – Respostas à avaliação da SHOW (n= 16por item) . . . . . . . . . . . 64
+Tabela 4 – Atendimento aos objetivos específicos do trabalho . . . . . . . . . . . . 68
+
+PÁGINA PDF 10
+Lista de abreviaturas e siglas
+API Application Programming Interface
+CSS Cascading Style Sheets
+DOM Document Object Model
+FFI Foreign Function Interface
+HTML HyperText Markup Language
+HTTP HyperText Transfer Protocol
+JSON JavaScript Object Notation
+MVU Model-View-Update
+REPL Read-Eval-Print Loop
+SPA Single Page Application
+UEM Universidade Estadual de Maringá
+
+PÁGINA PDF 11
+Sumário
+1 Introdução. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .11
+1.1 Motivação. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .12
+1.2 Objetivos. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .13
+1.3 Contribuições. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .14
+1.4 Organização textual. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .14
+2 Programação funcional e seu contexto educacional. . . . . . . . . . . . . .15
+2.1 Ensino de programação e ferramentas educacionais. . . . . . . . . . . . . .15
+2.2 Fundamentos de programação funcional. . . . . . . . . . . . . . . . . . . . .16
+2.3 Sistema de tipos e modelagem de dados em Gleam. . . . . . . . . . . . . .18
+3 Interfaces web e organização de aplicações interativas. . . . . . . . . . . .20
+3.1 Aplicações de página única e interfaces declarativas. . . . . . . . . . . . . .20
+3.2 Composição de interfaces e componentes. . . . . . . . . . . . . . . . . . . .21
+3.3 Estado, eventos e arquitetura Model-View-Update. . . . . . . . . . . . . . .22
+3.4 Efeitos colaterais em aplicações funcionais. . . . . . . . . . . . . . . . . . .24
+3.5 Ambiente Sgleam e integração com o navegador. . . . . . . . . . . . . . . .26
+3.6 Renderização e atualização do DOM. . . . . . . . . . . . . . . . . . . . . .26
+4 Trabalhos relacionados. . . . . . . . . . . . . . . . . . . . . . . . . . . . . .28
+5 Projeto e implementação da biblioteca. . . . . . . . . . . . . . . . . . . . .30
+5.1 Requisitos. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .31
+5.2 Organização da biblioteca e interfaces de aplicação. . . . . . . . . . . . . .31
+5.3 Representação e composição dos componentes. . . . . . . . . . . . . . . . .34
+5.4 Geração de HTML e registro de tratadores. . . . . . . . . . . . . . . . . . .39
+5.5 Processamento de eventos e ciclo de atualização. . . . . . . . . . . . . . . .42
+5.6 Representação e composição de tarefas. . . . . . . . . . . . . . . . . . . . .46
+5.7 Integração com o Sgleam e o SimpleCode. . . . . . . . . . . . . . . . . . .49
+5.8 Aplicações demonstrativas. . . . . . . . . . . . . . . . . . . . . . . . . . . .51
+6 Análise e avaliação. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .59
+6.1 Análise da solução e das decisões de projeto. . . . . . . . . . . . . . . . . .59
+6.2 Verificação técnica. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .61
+6.3 Avaliação com estudantes. . . . . . . . . . . . . . . . . . . . . . . . . . . . .63
+6.4 Limitações. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .65
+6.5 Trabalhos futuros. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .66
+7 Conclusão. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .68
+REFERÊNCIAS . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .70
+APÊNDICE A – CÓDIGO DAS APLICAÇÕES DE EXEMPLO . . . . . .72
+
+PÁGINA PDF 12
+1 Introdução
+Na disciplina de Programação Funcional da Universidade Estadual de Maringá
+(UEM), o Sgleam1 é utilizado como um ambiente educacional para o desenvolvimento de
+programas interativos e representações visuais (BARBOSA, 2026a). Antes deste trabalho,
+os programas interativos no Sgleam eram construídos com o módulosgleam/world, no
+qual o estado da aplicação é apresentado como uma imagem e atualizado em resposta a
+eventos de relógio e de teclado. Esse modelo é adequado para animações e jogos simples,
+mas não oferece campos de texto, botões, caixas de seleção ou outros componentes de
+formulário, nem uma forma de obter dados de serviços externos. Assim, atividades como
+um cadastro com validação dos dados digitados, ou a apresentação da tabela de um
+campeonato de futebol a partir de dados disponíveis na web, não podem ser construídas
+como aplicações com interface gráfica utilizando os recursos disponíveis.
+A construção de interfaces mais elaboradas introduz demandas adicionais relacio-
+nadas à representação do estado da aplicação, ao tratamento de interações e à atualização
+da apresentação conforme os dados são modificados. NasSingle Page Applications(SPA),
+a interface é atualizada sem que cada interação exija o recarregamento integral da pá-
+gina. Essa organização exige mecanismos para coordenar estado, eventos e apresentação
+(GAVRILA; BAJENARU; DOBRE, 2019).
+A programação funcional oferece recursos para estruturar essas responsabilidades.
+Hughes (1989) discute o papel da composição e das funções de alta ordem na modulari-
+dade dos programas. No desenvolvimento de interfaces, aThe Elm Architectureorganiza
+aplicações em modelo, visualização e atualização orientada a mensagens (Elm, 2026b).
+Nessa arquitetura, o modelo representa o estado da aplicação, a visualização descreve a
+interface a partir desse estado e a atualização determina como o modelo é transformado
+em resposta às mensagens produzidas pelas interações.
+Embora essas abordagens ofereçam uma organização estruturada para aplicações
+interativas, sua utilização no contexto educacional exige considerar a clareza das abstrações
+apresentadas aos estudantes. Dessa forma, a questão central deste trabalho consiste em
+investigar como adaptar modelos reativos, inspirados naThe Elm Architecture, ao Sgleam,
+de modo que sejam compreensíveis e adequados ao ensino de programação funcional.
+Para abordar essa questão, este trabalho apresenta a SHOW, uma biblioteca
+educativa desenvolvida na linguagem Gleam2 para a construção de interfaces web no
+Sgleam. Gleam é uma linguagem funcional, estaticamente tipada e compilada, cujo projeto
+enfatiza segurança de tipos e simplicidade (PILFOLD, 2026). A biblioteca utiliza essas
+características para oferecer componentes tipados e uma organização baseada na separação
+1 Repositório do Sgleam: <https://github.com/malbarbo/sgleam>.
+2 Site oficial da linguagem Gleam: <https://gleam.run/>.
+11
+
+PÁGINA PDF 13
+entre estado, atualização e visualização.
+A implementação da SHOW reúne componentes de interface, geração de HTML,
+registro de tratadores de eventos e um ciclo de execução responsável por transformar
+interações do usuário em mensagens da aplicação. Ao disponibilizar esses recursos por meio
+de uma interface de programação, a biblioteca permite que os estudantes desenvolvam
+aplicações interativas sem precisar implementar diretamente os mecanismos de geração de
+HTML e comunicação com o navegador.
+O desenvolvimento deste trabalho também se insere em um conjunto de iniciativas
+realizadas na UEM relacionadas à linguagem Gleam e à sua infraestrutura. Pereira (2024)
+apresenta o desenvolvimento de um ambiente de execução interativo para a linguagem,
+enquanto Wolschick (2024) descreve uma implementação inicial de um gerador de código
+WebAssembly. Nesse contexto, a SHOW busca ampliar as possibilidades de desenvolvimento
+de aplicações no Sgleam, introduzindo recursos para a construção de interfaces web
+interativas.
+1.1 Motivação
+O Sgleam já permite utilizar programação funcional para criar desenhos, animações
+e programas que respondem ao teclado. Porém, atividades com formulários e controles
+de seleção exigem outras formas de interação. Um exercício de cadastro, por exemplo,
+precisa guardar textos, registrar escolhas e apresentar mensagens diferentes conforme o
+preenchimento. A SHOW foi desenvolvida para oferecer esses componentes sem deslocar o
+foco da disciplina para HTML e programação do navegador. Assim, o estudante continua
+praticando modelagem de dados e funções em Gleam, mas observa seus resultados em
+uma interface de aplicação.
+Uma possibilidade educativa dessa abordagem é relacionar a organização dos
+dados à definição das funções que os processam. EmHow to Design Programs, Felleisen
+et al. (2018) apresentam um processo que orienta o estudante a analisar o problema,
+identificar os dados envolvidos, formular exemplos e construir a solução gradualmente. A
+proposta também contempla programas interativos e representações gráficas, oferecendo
+oportunidades para relacionar conceitos de programação ao comportamento observável
+dos programas.
+Nessesentido,odesenvolvimentodaSHOWémotivadopelapossibilidadedeampliar
+as atividades práticas realizadas pelos estudantes, permitindo a construção de aplicações
+que envolvam diferentes formas de interação com o usuário. Ao oferecer componentes
+prontos para composição, a biblioteca busca reduzir a necessidade de lidar diretamente
+com detalhes de implementação da interface, permitindo que as atividades se concentrem
+na representação dos dados e nas funções que determinam o comportamento da aplicação.
+12
+
+PÁGINA PDF 14
+A organização proposta permite explorar conceitos de programação funcional em
+situações concretas. O estado de um formulário, por exemplo, pode ser representado por
+um tipo composto, enquanto suas interações podem ser descritas por variantes de um tipo
+de mensagem. O tratamento dessas mensagens permite exercitar casamento de padrões e
+construção de novos valores, e a composição de componentes permite relacionar funções
+menores à construção de uma interface completa. Assim, conceitos estudados na disciplina
+passam a integrar uma aplicação cujo comportamento pode ser observado e modificado
+pelo estudante.
+Essa abordagem também oferece uma estrutura para organizar a resolução de
+problemas. O estudante precisa identificar quais dados representam a aplicação, quais
+acontecimentos podem modificá-los e como cada estado deve ser apresentado. Essa di-
+visão aproxima a proposta da orientação ao projeto sistemático de programas discutida
+por Felleisen et al. (2018). Ao interagir com a aplicação, o estudante pode comparar o
+comportamento observado com aquele que pretendia implementar e revisar suas definições.
+A SHOW não pretende substituirframeworksde desenvolvimento web de propósito
+geral. Seu conjunto de componentes é fechado, não há roteamento entre páginas nem
+personalização geral de estilos, e as aplicações são executadas apenas no ambiente web do
+SimpleCode. Essas delimitações estão relacionadas ao escopo da proposta, que prioriza a
+construção de uma biblioteca com recursos suficientes para atividades educacionais, sem
+buscar oferecer todas as funcionalidades de ferramentas destinadas ao desenvolvimento
+profissional.
+1.2 Objetivos
+O objetivo geral deste trabalho é projetar, implementar e verificar tecnicamente a
+SHOW, uma biblioteca educativa em Gleam para a construção de aplicações de página
+única, integrada ao ambiente Sgleam e baseada em estado imutável, mensagens e visuali-
+zação declarativa, destinada a apoiar a prática de conceitos de programação funcional por
+meio de aplicações interativas.
+Os objetivos específicos são:
+• definir uma API para construção e composição de componentes de interface, abran-
+gendo texto, botões, campos de texto, caixas de seleção, grupos de opções, listas de
+seleção,linkse organização em linhas e colunas;
+• implementar o ciclo de execução de aplicações simples e de aplicações com ta-
+refas, representando pedidos HTTP e temporizadores como dados interpretados
+separadamente das funções da aplicação;
+13
+
+PÁGINA PDF 15
+• integrar a biblioteca ao Sgleam e ao SimpleCode, verificando por meio de testes
+automatizados que as interfaces são apresentadas e que as interações são convertidas
+nas mensagens esperadas;
+• desenvolver aplicações de exemplo que utilizem todos os componentes e os dois
+tipos de aplicação, incluindo uma aplicação que demonstre a descrição de consultas
+externas por meio de tarefas e o processamento de suas respostas.
+1.3 Contribuições
+A principal contribuição deste trabalho é o desenvolvimento da SHOW, uma
+biblioteca que amplia as possibilidades de construção de interfaces interativas no ambiente
+Sgleam. A solução reúne componentes tipados e mecanismos de atualização orientados a
+mensagens, permitindo organizar aplicações a partir da separação entre estado, regras de
+transformação e apresentação.
+A biblioteca oferece uma API simplificada para aplicações cuja atualização retorna
+apenas o modelo e uma API que permite retornar também descrições de tarefas. Essa
+organização possibilita introduzir a construção de interfaces gradualmente, utilizando os
+mesmos componentes em aplicações com diferentes necessidades.
+Como contribuição educativa, o trabalho apresenta exemplos que relacionam a
+construção de interfaces a conceitos de programação funcional, como composição de funções,
+tipos algébricos, casamento de padrões e imutabilidade. Esses exemplos constituem material
+de apoio para explorar os conceitos em aplicações cujo comportamento pode ser observado
+por meio da interação.
+A SHOW foi desenvolvida sobre o Sgleam (BARBOSA, 2026a), ambiente pre-
+existente a este trabalho. São contribuições deste trabalho os módulossgleam/show e
+sgleam/task, este acompanhado de um executor simulado de tarefas (sgleam/task/fake),
+as funçõesshow_view, next_event e wait_event do módulosgleam/system e suas imple-
+mentações na camada de funções externas, além dos testes e das aplicações demonstrativas.
+O SimpleCode, ambiente de programação no navegador que apresenta as interfaces, tam-
+bém é preexistente e foi desenvolvido pelo orientador; neste trabalho, ele recebeu apenas a
+adaptação dos atributos que identificam os eventos da SHOW e testes de integração.
+1.4 Organização textual
+Além desta introdução, o Capítulo 2 apresenta os fundamentos de programação
+funcional, o papel das ferramentas educacionais e os recursos da linguagem Gleam utilizados
+no trabalho. O Capítulo 3 aborda aplicações de página única, interfaces declarativas, a
+arquitetura Model-View-Update, a integração do Sgleam com o navegador e os mecanismos
+de atualização do DOM. O Capítulo 4 apresenta os trabalhos relacionados, comparando
+14
+
+PÁGINA PDF 16
+suas características com a proposta da SHOW. O Capítulo 5 descreve o projeto e a
+implementação da biblioteca, incluindo a organização da API, os componentes, o ciclo
+de atualização, a representação de tarefas, a integração com o ambiente de execução e
+as aplicações demonstrativas. O Capítulo 6 apresenta a análise das decisões de projeto,
+a verificação técnica por meio de testes automatizados, as limitações da solução e os
+trabalhos futuros. Por fim, o Capítulo 7 retoma os objetivos do trabalho e apresenta suas
+conclusões.
+2 Programação funcional e seu contexto educacional
+Este capítulo apresenta os fundamentos que orientam a proposta educativa do
+trabalho. São discutidos o ensino de programação, o papel das ferramentas educacionais e
+os recursos de programação funcional utilizados na SHOW, com ênfase na modelagem de
+dados em Gleam. Os exemplos de código têm finalidade didática e são independentes entre
+si. A arquitetura de execução do Sgleam é apresentada no Capítulo 3, junto à integração
+com o navegador.
+2.1 Ensino de programação e ferramentas educacionais
+O ensino de programação envolve a compreensão da sintaxe de uma linguagem, mas
+também a capacidade de analisar problemas, representar informações e organizar soluções.
+Aprender a escrever uma expressão ou utilizar uma estrutura da linguagem não implica,
+por si só, compreender como essas construções podem ser combinadas para resolver um
+problema. Por esse motivo, o processo de elaboração do programa constitui uma parte
+importante da formação do estudante.
+EmHow to Design Programs, Felleisen et al. (2018) apresentam uma abordagem
+baseada no projeto sistemático de programas. A proposta orienta a análise dos dados
+envolvidos, a definição da finalidade das funções, a elaboração de exemplos e a construção
+gradual da solução. As etapas intermediárias tornam explícitas decisões que poderiam
+permanecer implícitas em uma apresentação centrada apenas no código final. Nessa
+abordagem, a representação dos dados participa da organização do programa. Ao identificar
+quais informações uma função recebe e produz, o estudante estabelece parte de seu contrato
+antes de escrever a implementação. A construção de exemplos permite relacionar esse
+contrato a situações concretas, enquanto a decomposição do problema orienta a definição
+de funções menores.
+Ferramentas educacionais podem apoiar esse processo ao permitir que o estudante
+execute expressões, observe resultados e modifique suas soluções. O retorno da execução
+oferece elementos para comparar o comportamento observado com o comportamento
+15
+
+PÁGINA PDF 17
+esperado. Entretanto, a presença de uma ferramenta interativa não substitui a organização
+das atividades nem a explicação dos conceitos envolvidos.
+No ensino de programação funcional, programas gráficos e interativos oferecem
+contextos para trabalhar funções, dados e transformações. Achten (2008) apresenta o
+ambiente Soccer-Fun como uma proposta de ensino baseada em um domínio de simulação
+de futebol. Já Felleisen et al. (2009) discute uma organização funcional de entrada e saída
+voltada à construção de programas interativos por estudantes. Esses trabalhos apresentam
+possibilidades de articular conceitos funcionais com atividades cujo resultado pode ser
+observado durante a execução.
+O interesse educativo de uma interface não se limita, portanto, à sua aparência.
+Um formulário pode servir para discutir tipos compostos; um contador pode representar
+transformações de estado; e um conjunto de opções pode motivar o uso de tipos algébricos.
+A interação fornece uma situação concreta para examinar quais dados o programa utiliza
+e como suas funções respondem aos acontecimentos. A introdução gradual de recursos
+também é relevante. Uma atividade pode começar com dados simples e poucas operações,
+incorporando posteriormente novas formas de entrada, estruturas de dados e comportamen-
+tos. O apoio visual deve acompanhar essa progressão, permitindo relacionar as alterações
+no programa às alterações percebidas na aplicação.
+Nesse contexto, recursos visuais e interativos oferecem possibilidades de relacionar
+conceitos de programação ao comportamento observável dos programas. Essa perspec-
+tiva orienta o presente trabalho, que busca oferecer situações práticas para explorar a
+representação de dados, a composição de funções e as transformações de estado.
+2.2 Fundamentos de programação funcional
+A programação funcional organiza programas por meio da definição e da aplicação
+de funções. As expressões produzem valores, e soluções maiores podem ser construídas pela
+combinação de transformações menores. Embora linguagens funcionais possam oferecer
+diferentes recursos e mecanismos de execução, funções, composição e transformação de
+dados constituem referências centrais desse paradigma.
+Uma função pura produz um resultado determinado por seus argumentos e não
+realiza efeitos colaterais observáveis. Isso permite analisar sua transformação sem depender,
+por exemplo, do conteúdo de um arquivo, do relógio ou de uma alteração externa na
+interface. Uma função que recebe dois números e retorna sua soma é um exemplo simples:
+o resultado pode ser compreendido a partir dos valores recebidos.
+A pureza não significa que todo programa possa dispensar interação com o ambiente.
+Aplicações precisam receber entradas, apresentar resultados e, em alguns casos, acessar
+serviços externos. A questão é distinguir essas operações das funções que calculam valores.
+16
+
+PÁGINA PDF 18
+Outro conceito importante é a imutabilidade. Um valor imutável não é alterado
+depois de construído. Quando o programa precisa representar uma mudança, produz
+um novo valor com as informações correspondentes. Em uma aplicação de contador, por
+exemplo, o estado atual pode ser representado pelo inteiro2, enquanto uma atualização
+produz o inteiro 3 para representar o próximo estado. A imutabilidade não elimina
+o estado da aplicação. Ela modifica a forma de representar sua evolução. Em vez de
+distribuir alterações sobre um mesmo conjunto de dados, o programa pode explicitar
+uma transformação que recebe o estado atual e produz o seguinte. A coordenação dessas
+transformações pertence ao ciclo de execução da aplicação.
+As funções também podem ser manipuladas como valores. Uma função de alta
+ordem recebe outra função como argumento ou retorna uma função como resultado. Esse
+recurso permite separar uma estrutura de processamento do comportamento aplicado em
+cada situação. A Listagem 1 apresenta um exemplo em Gleam.
+1fntransformar(
+2valor:Int,
+3operacao:fn(Int) ->Int,
+4) ->Int{
+5operacao(valor)
+6}
+7
+8fnincrementar(valor:Int) ->Int{
+9valor + 1
+10}
+11
+12pub fnexemplo() ->Int{
+13transformar(2, incrementar)
+14}
+Listagem 1 – Recebimento de uma função como argumento.
+A funçãotransformar recebe um inteiro e uma operação do tipofn(Int) -> Int .
+Esse tipo indica que a operação recebe um inteiro e produz outro inteiro. No exemplo,
+incrementar é passada como argumento, e sua aplicação ao valor2 produz 3. A chamada
+utiliza o nome da função como valor, sem executá-la antecipadamente.
+Esse mecanismo também pode ser empregado em aplicações interativas. Um com-
+ponente pode receber uma função que transforma o texto digitado em uma mensagem. O
+texto ainda não é conhecido quando o componente é descrito, mas o comportamento que
+será aplicado a ele pode ser definido previamente.
+A composição permite utilizar o resultado de uma função como entrada para outra.
+Hughes (1989) discute a importância das funções de alta ordem para a modularidade,
+mostrando como mecanismos de combinação permitem construir programas a partir de
+17
+
+PÁGINA PDF 19
+partes menores. Essa organização favorece a definição de operações com responsabilidades
+específicas.
+Em Gleam, o operador|> oferece uma forma de escrever chamadas encadeadas. A
+Listagem 2 apresenta duas transformações aplicadas sucessivamente.
+1fnincrementar(valor:Int) ->Int{
+2valor + 1
+3}
+4
+5fndobrar(valor:Int) ->Int{
+6valor * 2
+7}
+8
+9pub fnexemplo() ->Int{
+102
+11|> incrementar
+12|> dobrar
+13}
+Listagem 2 – Encadeamento de transformações em Gleam.
+O valor 2 é encaminhado paraincrementar, que produz3, e depois paradobrar,
+resultando em 6. O encadeamento equivale adobrar(incrementar(2)), mas explicita a
+ordem das transformações sem modificar o valor original. O mesmo operador é utilizado
+na SHOW para construir componentes: uma expressão começa combutton.new, passa
+por funções de configuração, comobutton.on_press, e termina embutton.done. Esse
+padrão é retomado na Subseção 5.3.
+Pureza, imutabilidade, funções de alta ordem e composição oferecem recursos para
+organizar transformações e explicitar dependências. A discussão de Moseley e Marks
+(2006) sobre complexidade destaca os problemas associados ao gerenciamento de estado
+e de controle nos sistemas. No contexto de interfaces, esses conceitos ajudam a formular
+a separação entre os dados da aplicação, suas regras de transformação e as operações
+necessárias para apresentá-los.
+2.3 Sistema de tipos e modelagem de dados em Gleam
+Gleam é uma linguagem funcional, estaticamente tipada e compilada, cujo projeto
+enfatiza segurança de tipos e simplicidade (PILFOLD, 2026). Seu sistema de tipos permite
+expressar relações entre os valores utilizados pelo programa e verificar a compatibilidade
+dessas relações durante a compilação.
+A tipagem estática não garante, sozinha, que um programa resolva corretamente o
+problema proposto. Uma função pode utilizar tipos compatíveis e ainda implementar uma
+18
+
+PÁGINA PDF 20
+regra inadequada. Seu papel é restringir determinadas combinações de valores e operações,
+tornando inconsistências de tipos detectáveis antes da execução.
+Além dos tipos básicos, Gleam permite definir tipos próprios com diferentes cons-
+trutores (Gleam Team, 2026a). Esses tipos podem representar estruturas compostas ou
+alternativas reconhecidas pelo programa. Um construtor pode não possuir dados associados,
+como uma ação de reinicialização, ou transportar valores, como o texto recebido de um
+campo de entrada.
+O casamento de padrões permite distinguir essas alternativas e acessar os dados
+que elas carregam. A Listagem 3 apresenta um tipo de mensagens e uma função que utiliza
+uma expressãocasepara determinar o próximo valor de um contador.
+1typeMensagem {
+2Incrementar
+3Zerar
+4}
+5
+6fnatualizar(
+7contador:Int,
+8mensagem: Mensagem,
+9) ->Int{
+10casemensagem {
+11Incrementar -> contador + 1
+12Zerar -> 0
+13}
+14}
+Listagem 3 – Representação de mensagens e atualização de um contador.
+O tipo Mensagem define dois acontecimentos reconhecidos pelo exemplo. A função
+atualizar recebe o estado atual e uma dessas mensagens. O casamento de padrões associa
+cada alternativa à transformação correspondente: incrementar o contador ou produzir zero.
+O valor recebido emcontador não é modificado. A função retorna o valor que
+representará o próximo estado. O exemplo reúne, portanto, modelagem de acontecimentos,
+casamento de padrões e atualização imutável. Em aplicações maiores, o modelo pode
+ser um tipo composto, e as mensagens podem carregar os dados necessários para cada
+transformação.
+Os parâmetros de tipos permitem definir estruturas reutilizáveis sem fixar todos os
+tipos envolvidos. Uma estrutura parametrizada pora pode representar diferentes conteúdos,
+preservando uma mesma organização. Em uma biblioteca de interfaces, esse mecanismo
+permite relacionar os componentes ao tipo de mensagem escolhido por cada aplicação.
+Os tipos Option(a) e Result(a, e) representam situações frequentes na modela-
+gem. O primeiro distingue a presença e a ausência de um valor. O segundo distingue um
+19
+
+PÁGINA PDF 21
+resultado bem-sucedido de uma falha, permitindo utilizar tipos diferentes para o conteúdo
+de cada alternativa. Essas estruturas tornam explícitas possibilidades que precisam ser
+consideradas pelo programa. Por exemplo, uma seleção pode estar inicialmente vazia, e uma
+operação de interpretação de dados pode falhar. Quando essas situações são representadas
+nos tipos, as funções que as utilizam podem definir seu comportamento por casamento de
+padrões. A ausência de um valor deixa de depender de uma convenção informal, como o
+uso de uma string vazia para todos os casos.
+Gleam também oferece tipos opacos, cujos construtores não ficam disponíveis fora
+do módulo que os define (Gleam Team, 2026b). Outros módulos utilizam funções públicas
+para criar ou transformar os valores. Esse recurso permite separar a interface de utilização
+de uma estrutura dos detalhes de sua representação interna.
+A combinação desses mecanismos permite modelar os dados do domínio e estabelecer
+relações entre as partes do programa. Em aplicações interativas, isso inclui representar o
+estado, os acontecimentos reconhecidos, os resultados de operações e as configurações dos
+componentes. A modelagem por tipos fornece, assim, parte do vocabulário utilizado para
+descrever o comportamento da aplicação.
+3 Interfaces web e organização de aplicações interativas
+Este capítulo apresenta os conceitos de interfaces web utilizados no trabalho. São
+discutidas aplicações de página única, composição de componentes, organização do estado,
+arquitetura Model-View-Update, efeitos colaterais e integração com o ambiente de execução.
+Ao final, são apresentados conceitos de renderização e atualização do DOM. A exposição
+distingue a organização lógica da aplicação dos mecanismos responsáveis por executar o
+programa e apresentar seus resultados.
+3.1 Aplicações de página única e interfaces declarativas
+Uma aplicação web utiliza recursos do navegador para apresentar informações e
+receber interações. Seus elementos visuais são representados no Document Object Model
+(DOM), uma estrutura de objetos correspondente ao documento. Essa estrutura pode ser
+consultada e modificada durante a execução, permitindo atualizar o conteúdo apresentado.
+NasSingle Page Applications(SPA), a interação ocorre predominantemente no
+contexto de uma página carregada. A aplicação modifica sua apresentação sem exigir que
+cada ação resulte no carregamento integral de um novo documento. Essa organização
+permite manter dados e elementos de interface durante a navegação entre diferentes estados
+da aplicação (GAVRILA; BAJENARU; DOBRE, 2019).
+A ausência de recarregamento integral não elimina a comunicação com servidores.
+20
+
+PÁGINA PDF 22
+Uma aplicação pode solicitar dados e utilizar os resultados para atualizar parte de sua
+apresentação. Também não determina uma arquitetura única: diferentes estratégias podem
+ser utilizadas para organizar o estado, os eventos e a renderização.
+Em uma abordagem imperativa de atualização, o programa descreve operações
+sobre elementos específicos, como substituir o texto de um rótulo, habilitar um botão
+ou remover um campo. Conforme a aplicação cresce, torna-se necessário coordenar essas
+operações para que a interface permaneça consistente com os dados.
+Uma interface declarativa, por sua vez, descreve a apresentação desejada para
+determinado estado. O programa define quais elementos devem existir e quais valores
+devem apresentar, enquanto outra parte do sistema realiza as operações necessárias para
+produzir esse resultado no navegador. Por exemplo, a apresentação de uma confirmação
+pode depender de um valor booleano no modelo. A função de visualização descreve o
+resumo quando esse valor indica confirmação e descreve outra apresentação nos demais
+casos. A regra visual fica relacionada aos dados, em vez de depender somente de uma
+sequência de alterações manuais sobre elementos previamente existentes.
+A descrição declarativa não determina estabelece uma relação entre estado e
+apresentação. A estratégia utilizada para transformar essa descrição em elementos visuais
+constitui uma responsabilidade adicional, discutida na seção de renderização.
+Neste trabalho, o conceito de SPA delimita o contexto de interfaces atualizadas
+sem recarregamento integral da página. A descrição de componentes e a coordenação de
+suas atualizações são o foco da biblioteca.
+3.2 Composição de interfaces e componentes
+Um componente de interface representa uma unidade de apresentação ou interação
+que pode ser combinada com outras unidades. Textos, botões, campos de entrada e seletores
+são exemplos de elementos com finalidades distintas. Uma interface completa resulta da
+organização desses elementos e da definição de suas relações com os dados da aplicação.
+Os componentes podem ser agrupados conforme sua função. Elementos de apre-
+sentação exibem informações; elementos de entrada recebem dados; elementos de seleção
+permitem escolher entre alternativas; e elementos de organização estabelecem relações de
+disposição entre os demais. Essa classificação ajuda a identificar responsabilidades, embora
+um mesmo componente possa reunir mais de uma delas.
+A composição hierárquica permite construir interfaces maiores a partir de partes
+menores. Um formulário pode ser descrito como uma coluna contendo rótulos, campos e
+grupos de opções. Uma linha pode reunir os botões de confirmação e limpeza. A estrutura
+resultante forma uma árvore na qual elementos de organização contêm outros componentes.
+Essa organização distingue o componente de seu uso em uma aplicação específica. Um botão
+21
+
+PÁGINA PDF 23
+pode ser reutilizado em diferentes interfaces, enquanto seu rótulo, sua disponibilidade e a
+mensagem associada ao acionamento dependem da configuração fornecida pelo programa.
+As propriedades de um componente descrevem aspectos de sua apresentação e de seu
+comportamento. Um campo pode receber um valor atual, uma indicação de preenchimento
+e uma função que transforma o texto digitado em mensagem. Um botão pode receber um
+rótulo e a mensagem produzida quando for acionado.
+Associar uma interação a uma mensagem não significa determinar diretamente a
+alteração do estado. O componente informa que um acontecimento ocorreu; a lógica da
+aplicação interpreta seu significado. Essa separação permite utilizar o mesmo componente
+em diferentes situações sem incorporar a ele todas as regras de cada domínio.
+Em uma interface orientada pelo estado, os valores apresentados pelos componen-
+tes são derivados do modelo. Quando uma interação modifica esse modelo, a próxima
+descrição visual utiliza os novos dados. Um campo de texto, por exemplo, apresenta o
+valor armazenado no modelo e produz mensagens quando o usuário altera seu conteúdo.
+Essa relação exige distinguir o estado da aplicação das informações mantidas pelo próprio
+navegador. Além do conteúdo de um campo, o navegador controla foco, posição do cursor
+e seleção de texto. Esses aspectos precisam ser considerados pela camada de apresentação
+para que uma atualização não interrompa desnecessariamente a interação.
+A composição de componentes oferece, portanto, uma forma de organizar a descrição
+da interface, mas não substitui a definição do estado e das regras de atualização. Esses
+elementos são articulados pela arquitetura da aplicação, apresentada na seção seguinte.
+3.3 Estado, eventos e arquitetura Model-View-Update
+O estado de uma aplicação corresponde às informações necessárias para representar
+sua situação em determinado momento. Em um contador, pode ser um inteiro; em um
+formulário, pode reunir textos, opções selecionadas e indicadores de confirmação. A escolha
+dessa representação depende dos comportamentos que o programa precisa distinguir.
+O gerenciamento do estado torna-se relevante quando diferentes partes da interface
+dependem dos mesmos dados. Uma alteração pode afetar simultaneamente um campo,
+uma mensagem de orientação e a disponibilidade de um botão. A discussão de Moseley e
+Marks (2006) sobre estado e complexidade oferece uma referência para a necessidade de
+organizar essas dependências explicitamente.
+Eventos e mensagens desempenham papéis relacionados, mas distintos. Um evento
+é um acontecimento observado no ambiente, como um clique ou a alteração de um campo.
+Uma mensagem é a representação desse acontecimento no vocabulário da aplicação. Um
+clique, por exemplo, pode produzir a mensagem de confirmação de uma inscrição.
+22
+
+PÁGINA PDF 24
+A arquitetura Model-View-Update (MVU), utilizada como referência neste tra-
+balho, organiza a aplicação em três partes principais. O modelo representa o estado; a
+visualização descreve a interface correspondente; e a atualização calcula o próximo estado
+em resposta a uma mensagem. Essa organização é apresentada pela documentação daThe
+Elm Architecture(Elm, 2026b).
+A inicialização estabelece o primeiro modelo. A visualização utiliza esse valor para
+descrever a apresentação. Quando ocorre uma interação, uma mensagem é encaminhada à
+atualização, que recebe também o modelo atual. O resultado passa a representar o estado
+utilizado nas etapas seguintes. A Figura 1 apresenta esse fluxo.
+Init
+Estado inicial
+Model
+Estado da
+aplicação
+Update
+Transformação
+View
+Descrição
+da interface
+Mensagem
+Interação
+representada
+estado atual
+Figura 1 – Fluxo básico da arquitetura Model-View-Update.
+Fonte: Elaboração própria, com base na The Elm Architecture.
+No diagrama, a passagem da visualização para a mensagem resume a apresentação
+da interface e a interação do usuário com seus elementos. A função de visualização não
+produz mensagens por simplesmente calcular sua descrição: ela associa possíveis interações
+aos acontecimentos que a aplicação reconhece.
+O fluxo é unidirecional porque cada etapa possui uma responsabilidade definida.
+A visualização consulta o modelo; a interação origina uma mensagem; e a atualização
+determina o próximo modelo.
+Quando as mensagens são representadas por tipos algébricos, o conjunto de aconte-
+cimentos reconhecidos fica explícito. A função de atualização utiliza casamento de padrões
+para definir o tratamento de cada alternativa.
+Uma atualização imutável produz um novo valor para representar a situação
+seguinte. Isso não exige que a aplicação mantenha todas as versões anteriores: o ciclo pode
+continuar utilizando apenas o valor corrente. O aspecto central é que a transformação seja
+expressa pela relação entre os argumentos recebidos e o resultado produzido.
+Essa organização também pode acomodar mensagens originadas fora da interface,
+como respostas de serviços. Nesse caso, é necessário explicar como as operações externas
+23
+
+PÁGINA PDF 25
+são solicitadas e como seus resultados retornam ao ciclo, assunto desenvolvido na próxima
+seção.
+3.4 Efeitos colaterais em aplicações funcionais
+Efeitos colaterais são alterações observáveis que não se resumem ao valor retornado
+por uma função. Escrever em um arquivo, enviar dados pela rede e modificar o DOM são
+exemplos. Além disso, leituras de recursos externos, como relógio e rede, introduzem depen-
+dências que podem impedir que o resultado seja determinado somente pelos argumentos
+da função.
+Aplicações interativas precisam se relacionar com o ambiente. Receber ações do
+usuário, apresentar conteúdo e consultar serviços são partes de seu funcionamento. A
+programação funcional não elimina essa necessidade; ela oferece formas de organizar a
+relação entre as transformações de dados e as operações externas.
+Uma possibilidade consiste em separar a descrição de uma operação de sua execução.
+Uma função pode produzir um valor que representa uma consulta, contendo informações
+como o endereço e o tratamento do resultado. A construção desse valor não realiza a
+consulta. Outra parte do sistema interpreta a descrição e efetua a operação. Essa separação
+aparece na documentação de Elm por meio de comandos e inscrições, utilizados para
+comunicar necessidades ao ambiente de execução (Elm, 2026a). Os mecanismos concretos
+podem variar entre bibliotecas, mas a distinção entre calcular valores e realizar operações
+externas fornece uma referência para organizar aplicações funcionais.
+Quando essa ideia é incorporada ao fluxo MVU, a atualização pode produzir o
+próximo modelo e um pedido. O modelo representa o que a aplicação deve apresentar
+naquele momento, enquanto o pedido descreve a operação solicitada. Uma consulta pode,
+por exemplo, produzir um modelo que indica carregamento e uma descrição de acesso a
+um serviço.
+Após a realização da operação, seu resultado precisa retornar à lógica da aplicação.
+Uma continuação pode representar o passo seguinte: trata-se de uma função que recebe o
+resultado e determina como prosseguir. Em um fluxo orientado a mensagens, essa função
+pode transformar uma resposta em uma mensagem reconhecida pela atualização.
+A Figura 2 apresenta uma organização conceitual do ciclo MVU com pedidos de
+efeitos. A representação não define uma política específica de execução; seu objetivo é
+explicitar a relação entre modelo, pedido, resultado e mensagem.
+24
+
+PÁGINA PDF 26
+Init
+Modelo e
+pedido inicial
+Model
+Estado
+imutável
+View
+Descrição
+da interface
+Interface
+Interação
+do usuário
+Update
+Novo modelo
+e pedido
+Mensagem
+Entrada da
+atualização
+Pedido
+Descrição
+da operação
+Ambiente
+de execução
+Realização
+do efeito
+Continuação
+Resultado em
+mensagem
+pedido
+inicial
+evento
+modelo atual
+pedido
+Figura 2 – Organização conceitual do fluxo MVU com pedidos de efeitos.
+Fonte: Elaboração própria.
+O ramo à direita distingue a representação do pedido da operação realizada pelo
+ambiente. A continuação transforma o resultado em mensagem, que retorna à atualização.
+Dessa forma, a resposta externa não precisa alterar diretamente o modelo por um caminho
+separado.
+O resultado também pode representar uma falha. Uma consulta pode terminar sem
+os dados esperados, e a aplicação precisa definir como essa situação afeta seu estado e sua
+apresentação. Tipos comoResult, apresentados anteriormente, permitem distinguir essas
+possibilidades explicitamente.
+A composição de operações utiliza o resultado de uma etapa para definir a seguinte.
+Uma continuação pode, por exemplo, produzir outro pedido ou concluir o processamento
+com uma mensagem.
+Também é necessário distinguir a descrição de efeitos de sua política de execução.
+Concorrência, cancelamento, espera e ordem de conclusão são aspectos que dependem do
+ambiente responsável pelas operações.
+A visualização permanece responsável por descrever a interface a partir do modelo.
+Iniciar operações externas diretamente durante sua avaliação poderia fazer com que uma
+nova renderização repetisse um pedido sem que tivesse ocorrido uma nova decisão da
+aplicação. A separação entre visualização, atualização e execução dos efeitos torna essa
+responsabilidade explícita.
+25
+
+PÁGINA PDF 27
+3.5 Ambiente Sgleam e integração com o navegador
+A arquitetura lógica de uma aplicação precisa ser concretizada por mecanismos
+capazes de executar o código e conectá-lo ao hospedeiro. O Sgleam integra compilação, exe-
+cução e recursos de avaliação interativa em um ambiente voltado ao ensino de programação
+funcional (BARBOSA, 2026a). Sua infraestrutura organiza-se em três partes:engine, que
+reúne a integração com o compilador e a execução;cli, que fornece a interface de linha
+de comando; ewasm, que disponibiliza a infraestrutura na configuração web.
+No percurso utilizado neste trabalho, o compilador Gleam verifica o programa e
+gera código JavaScript. Esse código é executado pelo QuickJS, integrado ao núcleo em
+Rust do Sgleam por meio derquickjs. Na configuração web, a infraestrutura do Sgleam
+é disponibilizada em WebAssembly e executada em umworker. Portanto, WebAssembly é
+utilizado para disponibilizar a infraestrutura de execução, e não como alvo de compilação
+direta do código Gleam da aplicação.
+A execução de JavaScript no QuickJS não oferece, por si só, acesso ao Document
+Object Model (DOM) do navegador. A SHOW utiliza umaForeign Function Interface
+(FFI) para solicitar operações ao ambiente, como apresentar a interface e receber os eventos.
+O programa pode, assim, manter sua descrição de componentes e suas transformações de
+estado em Gleam, enquanto as operações sobre o DOM pertencem ao hospedeiro web, o
+SimpleCode (BARBOSA, 2026b).
+A Figura 3 apresenta esse percurso: compilação do código, execução no QuickJS
+e comunicação com a camada de apresentação. O ciclo Model-View-Update e o runtime
+de execução desempenham papéis distintos: o primeiro coordena estado e mensagens; o
+segundo executa o programa e disponibiliza sua comunicação com o ambiente.
+A comunicação entre essas camadas ocorre nos dois sentidos. A SHOW produz
+uma descrição visual, convertida em HTML e encaminhada ao hospedeiro. O SimpleCode
+apresenta o resultado, observa interações como cliques e edição de campos e encaminha
+informações à execução, onde os tratadores associados aos componentes as convertem em
+mensagens da aplicação.
+A comunicação por FFI também é utilizada quando a aplicação descreve uma
+tarefa. A interpretação de um pedido é responsabilidade de um executor, e o resultado,
+quando disponível, volta ao processamento de mensagens, sem modificar diretamente o
+modelo. Os contratos concretos dessa integração são apresentados no Capítulo 5.
+3.6 Renderização e atualização do DOM
+A renderização transforma uma descrição de interface em uma apresentação no
+navegador. Em uma abordagem declarativa, essa descrição corresponde ao estado corrente
+da aplicação. Quando o estado muda, uma nova descrição precisa ser refletida nos elementos
+26
+
+PÁGINA PDF 28
+Código Gleam
+Aplicação e biblioteca SHOW
+Infraestrutura do Sgleam
+disponibilizada em WebAssembly
+Compilador Gleam
+Verificação de tipos
+e geração de código
+Código JavaScript
+Resultado da compilação
+QuickJS
+Execução da aplicação
+Hospedeiro web — SimpleCode
+Apresentação e captura de eventos
+Descrição
+da interface
+Eventos e
+resultados
+Figura 3 – Arquitetura de execução do Sgleam no navegador.
+Fonte: Elaboração própria, com base na organização do Sgleam.
+apresentados.
+O DOM representa o documento por uma estrutura de objetos, incluindo elementos,
+atributos e conteúdo textual. Alterar essa estrutura permite modificar a apresentação, mas
+diferentes estratégias podem ser utilizadas para obter o resultado desejado.
+Uma estratégia simples consiste em substituir uma região da interface por uma
+nova versão. Entretanto, a substituição de elementos pode afetar informações mantidas
+pelo navegador, como foco e posição do cursor. Em interfaces interativas, a atualização
+precisa considerar também a continuidade da interação.
+OVirtual DOMutiliza representações da interface mantidas em memória, que po-
+dem ser comparadas para identificar diferenças entre estados de apresentação. Voutilainen,
+Mikkonen e Systä (2016) discute a sincronização do estado da aplicação por meio dessas
+árvores. Essa abordagem distingue a representação utilizada pelo programa das operações
+realizadas sobre o DOM do navegador.
+Uma árvore de componentes não constitui, por si só, uma implementação de Virtual
+DOM. Ela pode ser utilizada apenas para organizar a descrição da interface e gerar HTML.
+Para caracterizar o mecanismo de atualização, é necessário observar como essa descrição é
+27
+
+PÁGINA PDF 29
+comparada ou aplicada aos elementos existentes.
+Outra possibilidade consiste em transformar diretamente uma árvore DOM existente
+para corresponder a uma nova descrição. A bibliotecamorphdom, por exemplo, aceita como
+destino uma árvore ou uma string HTML e modifica a árvore existente (Morphdom
+contributors, 2026). Essa estratégia não exige que a aplicação mantenha sua própria
+implementação de comparação entre árvores de componentes.
+Ainterfacedeclarativaeatécnicadeatualizaçãosão,portanto,decisõesrelacionadas,
+mas distintas. A primeira estabelece como o programa descreve a apresentação desejada.
+A segunda determina como essa apresentação é concretizada no navegador.
+A preservação de elementos também exige critérios para relacionar a apresentação
+anterior à seguinte. Quando um campo permanece na interface, pode ser desejável conservar
+seu foco e atualizar apenas o conteúdo necessário. Além disso, os eventos recebidos precisam
+continuar associados aos comportamentos correspondentes à versão apresentada.
+Na integração utilizada neste trabalho, a descrição produzida pela biblioteca e a
+atualização realizada pelo hospedeiro pertencem a camadas diferentes. Essa separação
+permite manter a lógica funcional centrada em dados e mensagens, enquanto o ambiente
+web cuida das operações sobre os elementos visuais.
+4 Trabalhos relacionados
+A organização de programas interativos em torno de estado, atualização e apresen-
+tação aparece tanto em ambientes de ensino quanto em bibliotecas de desenvolvimento web.
+A Tabela 1 compara as alternativas mais próximas da proposta da SHOW, considerando
+a linguagem, o público, o tipo de interface, o suporte a efeitos e a integração com o
+SimpleCode.
+28
+
+PÁGINA PDF 30
+Tabela 1 – Comparação entre a SHOW e trabalhos relacionados
+Trabalho Linguagem Público Interface Efeitos e
+operações
+externas
+No Sim-
+pleCode
+big-bang
+(HtDP)
+Racket ensino imagens; eventos
+de relógio, teclado
+e mouse
+comunicação em
+rede com recursos
+complementares de
+universe
+não
+CodeWorld Haskell ensino imagens e
+simulações
+interativas
+interação e jogos
+em rede
+não
+sgleam/worldGleam ensino imagens; relógio e
+teclado
+não oferece tarefas
+HTTP ou
+temporizadores
+gerais
+sim
+Elm Elm desenvolvimento
+web
+elementos HTML
+e eventos
+comandos e
+inscrições
+não
+Lustre Gleam desenvolvimento
+web
+elementos HTML
+e eventos
+Effect; HTTP por
+pacotes comorsvp
+não
+SHOW Gleam ensino componentes
+predefinidos de
+interface
+descrição de tarefas
+Get, Post e WakeUp
+sim
+Fonte: Elaboração própria.
+Obig-bang, utilizado no contexto deHow to Design Programs, organiza o programa
+a partir de um estado inicial, funções que o atualizam ao receber eventos e uma função
+que o apresenta como imagem. É direcionado ao ensino e favorece a construção de jogos
+e animações; a bibliotecauniverse complementa essa abordagem com mecanismos de
+comunicação entre programas (FELLEISEN et al., 2009).
+O CodeWorld utiliza Haskell para ensinar programação por meio de desenhos e
+simulações. No artigo de Breitner e Smith (2017),interactionOf recebe um estado inicial,
+funções para avançar o tempo e tratar eventos, e uma função que converte o estado em
+imagem. A proposta se dirige ao ensino e também contempla interações e jogos em rede,
+mantendo as representações visuais centradas em desenhos.
+Omódulo sgleam/worldaplicaumaorganizaçãosemelhantenoSgleam:oprograma
+mantém um estado, transforma-o em resposta a eventos de relógio e teclado e o representa
+visualmente como imagem. É adequado às atividades educacionais já oferecidas pelo
+ambiente, mas não disponibiliza os componentes de formulário e os mecanismos de tarefas
+descritos neste trabalho (BARBOSA, 2026a).
+O Elm adota a arquitetura Model-View-Update com mensagens e uma descrição
+declarativa da apresentação em HTML. Seu ambiente de execução coordena a renderização
+e os eventos do navegador, enquanto comandos e inscrições permitem descrever operações
+externas, como solicitações HTTP. Trata-se de uma linguagem e um ecossistema voltados
+à construção de aplicações web (CZAPLICKI; CHONG, 2013; Elm, 2026b; Elm, 2026a).
+29
+
+PÁGINA PDF 31
+O Lustre oferece uma organização semelhante em Gleam, com funções de inicializa-
+ção, atualização e visualização, componentes HTML e efeitos representados porEffect.
+Seu início como SPA porstart depende do navegador e de um elemento DOM no qual a
+aplicação será montada; operações HTTP podem ser incorporadas por pacotes externos,
+comorsvp(Lustre, 2026).
+Embora Elm e Lustre sejam referências para a organização de aplicações, não
+foram adotados diretamente. Ambos apresentam uma API voltada a elementos, atributos
+e eventos HTML; além disso, o modo cliente do Lustre depende do DOM, enquanto o
+Sgleam executa o código do estudante em umworkersem acesso direto a esse recurso.
+A SHOW opta por integrar-se ao SimpleCode e disponibilizar componentes associados a
+conceitos da disciplina, sem exigir que os estudantes manipulem HTML, CSS ou APIs do
+navegador.
+Por isso, a SHOW utiliza um conjunto fechado de componentes de texto, entrada,
+seleção e organização, com tarefas descritas como dados e um hospedeiro responsável
+pela apresentação. Esse recorte não inclui hospedagem de aplicações, banco de dados,
+roteamento ou a generalidade de estilos e elementos de bibliotecas web de propósito geral.
+Essas delimitações são retomadas no Capítulo 6, juntamente com as possibilidades de
+extensão da solução.
+5 Projeto e implementação da biblioteca
+A SHOW é uma biblioteca educativa para aplicações de página única, desenvolvida
+em Gleam e integrada ao ambiente Sgleam. Seu projeto reúne componentes de interface,
+representação do estado e tratamento de interações em uma organização baseada em
+programação funcional. A proposta permite construir aplicações nas quais a apresentação é
+descrita a partir dos dados e as alterações são expressas por funções que recebem mensagens
+e produzem novos estados.
+Estecapítuloapresentaaorganizaçãodabibliotecaeosmecanismosqueconcretizam
+essa proposta. Inicialmente, são apresentados os requisitos que orientaram o projeto e
+descritas as interfaces de aplicação e a representação dos componentes. Em seguida, são
+discutidos a geração de HTML, o registro de tratadores e o processamento de eventos. Por
+fim, são apresentados a representação de tarefas, a integração com o ambiente de execução
+e os exemplos de utilização.
+Os conceitos de Model-View-Update, efeitos colaterais e integração com o navegador
+foram apresentados no Capítulo 3. Aqui, a exposição concentra-se nas estruturas e funções
+implementadas, relacionando suas decisões de projeto ao funcionamento da SHOW. As
+listagens que apresentam trechos internos omitem as importações quando elas não são
+necessárias à explicação.
+30
+
+PÁGINA PDF 32
+5.1 Requisitos
+O projeto da SHOW partiu de quatro requisitos, que orientam as decisões descritas
+neste capítulo.
+1. Usar apenas conceitos da disciplina.Os estudantes devem construir aplicações
+com tipos algébricos, funções, listas e casamento de padrões, sem precisar conhecer
+HTML, CSS ou a API do navegador. Por isso, a interface é descrita por funções da
+biblioteca, e as interações chegam à aplicação como mensagens de um tipo definido
+pelo estudante.
+2. Componentes independentes de plataforma.Os componentes devem correspon-
+der a elementos presentes em qualquer biblioteca de interfaces gráficas, como botões,
+campos de texto e caixas de seleção, e não a elementos HTML. Assim, o mesmo
+programa poderá, no futuro, ser executado também como aplicação dedesktopcom
+os componentes nativos do sistema, sem depender de um motor HTML. Por isso, a
+SHOW oferece um conjunto fechado de componentes, em vez de elementos HTML
+genéricos, e a geração de HTML é um detalhe da implementação do hospedeiro web.
+3. Execução no Sgleam e no SimpleCode.O programa é executado pelo QuickJS
+em umworker, sem acesso ao DOM, e se comunica com o hospedeiro apenas por
+FFI. Por isso, a biblioteca entrega ao hospedeiro uma descrição textual da interface,
+e a atualização do DOM é feita pelo hospedeiro.
+4. Efeitos sem abandonar o modelo funcional.Pedidos HTTP e temporizadores
+não são executados pelas funções do estudante. Eles são descritos como dados
+(tarefas), interpretados fora da aplicação, e seus resultados retornam como mensagens.
+5.2 Organização da biblioteca e interfaces de aplicação
+A biblioteca organiza seus módulos de interface sob o prefixosgleam/show. Os mó-
+dulos públicos oferecem funções para construir componentes e definir aplicações, enquanto
+os módulos internos concentram a coordenação da execução e a conversão dos eventos
+recebidos. A representação de tarefas está localizada no módulosgleam/task.
+Essa divisão permite separar responsabilidades que participam de momentos di-
+ferentes do funcionamento da aplicação. Os módulos de componentes descrevem o que
+deve ser apresentado; o módulohtml transforma essa descrição em HTML e registra os
+comportamentos associados às interações; o móduloevent representa os dados dos eventos
+e seus tratadores; e o módulo interno de aplicação coordena inicialização, visualização e
+atualização.
+A Figura 4 sintetiza essas responsabilidades, incluindo a biblioteca de tarefas e
+a comunicação com o Sgleam. A Figura 5 complementa essa visão ao acompanhar uma
+31
+
+PÁGINA PDF 33
+atualização desdeupdate e view até a apresentação peloGuiView, o recebimento do evento
+e sua conversão novamente em mensagem. O ramo inferior representa a descrição de uma
+tarefa Get e o retorno do resultado por meio de uma continuação; o interpretador utilizado
+nos exemplos fornece respostas controladas.
+Aplicação Gleam
+init,update,view
+simple_appeapp
+Componentes
+show/*
+Ciclo interno
+de aplicação
+Tarefas
+sgleam/task
+Renderização
+show/html
+Tratadores e entrada
+show/event
+Integração FFI
+sgleam/system
+SimpleCode
+GuiView
+Figura 4 – Organização dos principais módulos e camadas utilizados pela SHOW.
+Fonte: Elaboração própria.
+32
+
+PÁGINA PDF 34
+Aplicação
+init/update/view
+SHOW
+render/eventos
+Sgleam
+FFI
+SimpleCode
+GuiView
+Interpretador
+de tarefas
+update(model,msg)
+view(model)
+Element(msg)
+render: HTML + dicionário
+show_view(HTML)
+apresentação
+GuiView/morphdom
+evento + versão
+next_event
+decodificação eapply
+Msg
+próximoupdate
+Get(url, next)
+execute(Get)
+resultado para continuação
+mensagem de resposta
+update(model, Msg)
+Figura 5 – Sequência de atualização da interface e retorno de uma tarefa na SHOW.
+Fonte: Elaboração própria.
+Os identificadores de tratadores são reconstruídos a cada renderização. Por isso, o
+hospedeiro verifica se o evento corresponde à versão da interface apresentada, evitando
+associá-lo a tratadores de outra atualização. Quando não existem entradas disponíveis,
+wait_event informa HasEvent, Timeout ou Stopped, permitindo ao ciclo prosseguir com
+uma entrada, continuar após uma espera ou encerrar a execução, respectivamente.
+A SHOW oferece duas interfaces para organizar programas:SimpleApp e App.
+Ambas utilizam as funçõesinit, view e update, seguindo a organização Model-View-
+Update discutida na fundamentação. A diferença está nos resultados produzidos pela
+inicialização e pela atualização, conforme a Listagem 4.
+1// SimpleApp
+2init:fn() -> model
+3view:fn(model) -> Element(msg)
+4update:fn(model, msg) -> model
+33
+
+PÁGINA PDF 35
+5
+6// App
+7init:fn() -> #(model, Task(msg))
+8view:fn(model) -> Element(msg)
+9update:fn(model, msg) -> #(model, Task(msg))
+Listagem 4 – Contratos das funções das interfaces de aplicação.
+Os parâmetros de tipomodel e msg permitem que cada aplicação determine sua
+própria representação dos dados e das mensagens. Um contador pode utilizar um inteiro
+como modelo, enquanto um formulário pode utilizar um tipo composto por textos, opções
+selecionadas e valores booleanos. Da mesma forma, as mensagens são definidas de acordo
+com os acontecimentos relevantes para cada programa.
+Na SimpleApp, a inicialização produz o primeiro modelo e a atualização calcula
+um novo modelo a partir do estado anterior e de uma mensagem. Essa interface atende
+a aplicações cujas interações podem ser expressas por transformações locais dos dados,
+como contadores e formulários que mantêm suas informações durante a execução.
+Na App, essas funções retornam um par formado pelo modelo e por uma tarefa. O
+primeiro elemento descreve o estado que a aplicação deve assumir; o segundo descreve
+uma operação associada à transição. Quando não há uma operação a solicitar, utiliza-se
+task.none(). A função de visualização mantém o mesmo contrato nas duas interfaces,
+permitindo compartilhar os componentes e a maneira de organizar a apresentação.
+A criação de uma aplicação é realizada pela funçãocreate, que reúne as funções
+fornecidas pelo programador em um valor. Esse procedimento não executa imediatamente a
+inicialização. O início da execução ocorre por uma chamada específica, comorun, mantendo
+explícita a distinção entre definir uma aplicação e executá-la.
+As representações de aplicação são opacas. Dessa forma, sua estrutura interna não
+precisa ser conhecida para utilizar a biblioteca. O programador trabalha com operações
+públicas, enquanto os detalhes de armazenamento das funções e de coordenação do ciclo
+permanecem encapsulados.
+5.3 Representação e composição dos componentes
+A interface de uma aplicação é representada por valores do tipoElement(msg),
+apresentado na Listagem 5. Cada variante corresponde a um componente visual ou a uma
+forma de organizar outros elementos. O parâmetromsg indica o tipo das mensagens que
+podem ser produzidas pelas interações configuradas na interface.
+1pub typeElement(msg) {
+2Text(TextRepr)
+3Button(ButtonRepr(msg))
+34
+
+PÁGINA PDF 36
+4TextInput(TextInputRepr(msg))
+5TextArea(TextAreaRepr(msg))
+6Checkbox(CheckboxRepr(msg))
+7RadioGroup(RadioGroupRepr(msg))
+8Picker(PickerRepr(msg))
+9Link(LinkRepr(msg))
+10Row(LayoutRepr(msg))
+11Column(LayoutRepr(msg))
+12}
+Listagem 5 – Representação dos elementos de interface.
+Os componentes foram selecionados para abranger funcionalidades básicas de
+interfaces gráficas, como apresentação de informações, acionamento de ações, entrada
+textual e seleção de alternativas. A escolha priorizou elementos que não dependem de
+estruturas específicas do HTML, tanto para permitir que os estudantes desenvolvam
+interfaces sem precisar conhecer os detalhes dessa linguagem quanto para favorecer uma
+futura implementação da biblioteca em ambientesdesktop. Por esse motivo, o conjunto
+inicial não inclui componentes associados diretamente à estrutura de documentos HTML,
+como listas ordenadas e não ordenadas. A organização dos elementos é realizada por meio
+de linhas e colunas, enquanto o componenteLink permite indicar destinos de navegação
+sem implementar mecanismos próprios de roteamento.
+Oselementos Rowe Columnorganizamcomponenteshorizontalmenteeverticalmente,
+respectivamente, a partir de listas de elementos. Como um agrupamento também resulta
+em um Element(msg), ele pode ser inserido em outro agrupamento. Essa composição
+permite construir interfaces maiores a partir de partes menores.
+A representação mantém a descrição visual separada de sua apresentação pelo
+navegador. Criar um botão produz um valor com as propriedades do componente; não
+insere imediatamente um elemento no DOM. A transformação dessa descrição em HTML
+ocorre posteriormente, durante a renderização.
+Os módulos públicos utilizam uma sequência de construção composta por criação,
+configuração e finalização. A funçãonew fornece a representação inicial do componente,
+enquanto as funções de configuração permitem modificar suas propriedades de maneira
+imutável. A função done converte essa representação específica em um valor do tipo
+Element(msg), permitindo que componentes diferentes sejam reunidos em uma mesma
+estrutura de interface. Essa separação também restringe as operações de configuração
+aos tipos de componentes para os quais foram definidas, mantendo uma API uniforme e
+tipada.
+1button.new("Confirmar")
+2|> button.on_press(Confirmar)
+3|> button.enabled(pode_confirmar)
+35
+
+PÁGINA PDF 37
+4|> button.done
+Listagem 6 – Construção e configuração de um botão.
+Nesse exemplo, Confirmar representa uma mensagem definida pela aplicação, e
+pode_confirmar é um valor booleano calculado a partir do modelo. A sequência de
+funções descreve o rótulo, a mensagem associada ao acionamento e a disponibilidade do
+componente.
+Essa configuração utiliza valores imutáveis. Cada função recebe uma representa-
+ção e devolve outra contendo a alteração solicitada. A Listagem 7 apresenta parte da
+implementação interna correspondente.
+1pub opaque typeButtonRepr(msg) {
+2ButtonRepr(
+3label:String,
+4on_press: Option(msg),
+5enabled: Bool,
+6)
+7}
+8
+9pub fnnew_button(label:String) -> ButtonRepr(msg) {
+10ButtonRepr(label, None, True)
+11}
+12
+13pub fnbutton_on_press(
+14repr: ButtonRepr(msg),
+15message: msg,
+16) -> ButtonRepr(msg) {
+17ButtonRepr(..repr, on_press: Some(message))
+18}
+19
+20pub fnbutton_done(
+21repr: ButtonRepr(msg),
+22) -> Element(msg) {
+23Button(repr)
+24}
+Listagem 7 – Representação e configuração de um botão.
+O campoon_press utiliza Option(msg) para representar explicitamente a presença
+ouaausênciadeumamensagemassociada.Nacriação,seuvaloré None;apósaconfiguração,
+passa a ser Some(message). A expressão ButtonRepr(..repr, ...) constrói um novo
+valor preservando os campos que não foram modificados.
+Os componentes que recebem dados do usuário utilizam funções para transformar
+o conteúdo das interações em mensagens. Enquanto um botão pode estar associado a
+36
+
+PÁGINA PDF 38
+uma mensagem previamente definida, um campo de texto precisa incorporar o conteúdo
+digitado, e uma caixa de seleção precisa informar seu estado booleano. Os exemplos
+seguintes apresentam essas diferenças por meio de trechos independentes, omitindo as
+importações e a definição completa da aplicação.
+No campo de texto, a funçãonew recebe o conteúdo que deve ser apresentado,
+enquanto on_input configura como o texto recebido será convertido em mensagem. A
+Listagem 8 apresenta essa construção.
+1text_input.new(valor_atual)
+2|> text_input.placeholder("Digite um texto")
+3|> text_input.on_input(TextoAlterado)
+4|> text_input.done
+Listagem 8 – Construção e configuração de um campo de texto.
+Nesse exemplo, valor_atual é uma string obtida do estado da aplicação. A função
+placeholder configura uma indicação apresentada quando o campo está vazio. O cons-
+trutor TextoAlterado, por sua vez, recebe uma string e produz uma mensagem do tipo
+utilizado pela aplicação.
+A expressão text_input.on_input(TextoAlterado) associa a entrada textual
+a uma função do tipo fn(String) -> msg . Quando uma interação informa um novo
+conteúdo, essa função pode produzir uma mensagem comoTextoAlterado("exemplo").
+A mensagem transporta o texto para a função de atualização, que determina como ele
+será incorporado ao modelo.
+Essa configuração difere daquela utilizada pelo botão. Embutton.on_press, a men-
+sagem já está disponível durante a construção do componente. Emtext_input.on_input,
+a mensagem depende de um dado que será conhecido quando a interação ocorrer.
+A Listagem 9 apresenta a representação interna do campo de texto.
+1pub opaque typeTextInputRepr(msg) {
+2TextInputRepr(
+3value:String,
+4placeholder: Option(String),
+5on_input: Option(fn(String) -> msg),
+6on_submit: Option(fn(String) -> msg),
+7enabled: Bool,
+8)
+9}
+Listagem 9 – Representação interna do campo de texto.
+O campo value armazena o conteúdo a ser apresentado. O uso deOption permite
+representar a ausência do texto auxiliar ou de um comportamento configurado. Já o campo
+enableddetermina a disponibilidade do componente para interação.
+37
+
+PÁGINA PDF 39
+Além de acompanhar alterações por meio deon_input, o componente permite
+configurar on_submit. Esse comportamento também recebe uma string, mas representa
+a confirmação do conteúdo, associada à tecla Enter na integração web. Dessa forma, a
+aplicação pode distinguir a edição de um valor de sua confirmação.
+A configuração dos tratadores não modifica diretamente o modelo. Ela determina
+como a interação será convertida em mensagem. Após o processamento dessa mensagem,
+o estado resultante será utilizado na próxima descrição da interface.
+A caixa de seleção segue uma organização semelhante, utilizando valores booleanos.
+A Listagem 10 apresenta sua construção.
+1checkbox.new(marcado)
+2|> checkbox.on_change(MarcacaoAlterada)
+3|> checkbox.done
+Listagem 10 – Construção e configuração de uma caixa de seleção.
+O valormarcadodetermina se o componente deve aparecer selecionado. O construtor
+MarcacaoAlterada recebe um booleano e produz a mensagem correspondente, como
+MarcacaoAlterada(True)ouMarcacaoAlterada(False).
+Internamente, esse comportamento é representado por uma função do tipofn(Bool)
+-> msg , armazenada como uma propriedade opcional. A aplicação recebe um valor booleano,
+sem precisar converter uma representação textual ou consultar diretamente o elemento
+HTML.
+Os componentes Picker e RadioGroup permitem selecionar alternativas, mas
+diferem na representação dos valores. OPicker identifica as opções por valores textuais,
+enquanto oRadioGroup associa as alternativas a valores de um tipo definido pela aplicação,
+independentemente dos rótulos exibidos ao usuário. Essa escolha permite trabalhar com
+seleções representadas por tipos algébricos, sem converter os textos da interface para
+reconstruir os valores selecionados. A aplicação com dois grupos independentes, apresentada
+na Listagem 24, demonstra essa modelagem, inclusive a ausência de seleção por meio de
+Option.
+Alémdoscomponentesindividuais,abibliotecaofereceagrupamentosparaorganizar
+a interface. As funções layout.row e layout.column recebem listas de elementos e
+descrevem sua disposição horizontal ou vertical. A Listagem 11 apresenta uma composição
+com esses agrupamentos.
+1letacoes =
+2layout.row([
+3button.new("Acao A")
+4|> button.on_press(AcaoA)
+5|> button.done,
+6button.new("Acao B")
+38
+
+PÁGINA PDF 40
+7|> button.on_press(AcaoB)
+8|> button.done,
+9])
+10|> layout.done
+11
+12layout.column([
+13text.new("Exemplo de composicao") |> text.done,
+14acoes,
+15])
+16|> layout.done
+Listagem 11 – Composição de elementos em linhas e colunas.
+A linha reúne dois botões e é inserida em uma coluna juntamente com um texto.
+Embora contenha outros componentes, o agrupamento finalizado também possui o tipo
+Element(msg). Por esse motivo, pode participar de uma composição da mesma maneira
+que um botão ou um campo de entrada.
+Essa organização permite construir interfaces de maneira hierárquica. Um agrupa-
+mento pode conter outros agrupamentos, e partes da interface podem ser armazenadas
+em variáveis ou produzidas por funções auxiliares. A composição permanece baseada em
+valores e funções, sem exigir a manipulação direta da estrutura do navegador.
+O parâmetro msg estabelece o tipo de mensagem compartilhado pelos elementos
+de uma composição. No exemplo,AcaoA e AcaoB devem pertencer ao mesmo tipo. Ele-
+mentos sem interação, como textos, também podem integrar essa estrutura sem produzir
+mensagens.
+Os demais componentes seguem os mesmos princípios. A área de texto recebe
+conteúdo textual em múltiplas linhas, o seletor oferece alternativas identificadas por valores
+textuais e os links representam destinos de navegação. Suas propriedades específicas são
+configuradas por funções públicas, preservando a separação entre descrição e apresentação.
+5.4 Geração de HTML e registro de tratadores
+A funçãoview descreve a interface por meio de valores do tipoElement(msg). Esses
+valores representam os componentes que devem aparecer na tela e os comportamentos
+associados às suas interações. Essa descrição, entretanto, ainda não é um documento
+HTML que possa ser apresentado pelo navegador. Para isso, a biblioteca precisa converter
+cada componente em uma marcação compreendida pelo hospedeiro web.
+Essa conversão é realizada pelo módulohtml. Além de gerar a marcação, o módulo
+precisa preservar a relação entre os componentes apresentados e os tratadores definidos
+pela aplicação. Um botão, por exemplo, deve ser convertido em um elementobutton, mas
+39
+
+PÁGINA PDF 41
+também precisa permanecer associado ao tratador que produzirá uma mensagem quando
+ocorrer um clique.
+O processo de renderização produz, portanto, dois resultados: uma string com o
+HTML da interface e um dicionário que associa identificadores inteiros aos tratadores
+de eventos. O HTML contém referências a esses identificadores, enquanto o dicionário
+mantém os tratadores correspondentes. A Listagem 12 apresenta a função que inicia esse
+processo.
+1pub fnrender(
+2element: Element(msg),
+3) -> #(String, Dict(Int, Handler(msg))) {
+4let#(html, handlers, _) =
+5render_element(element, 0, 0, dict.new())
+6
+7#(html, handlers)
+8}
+Listagem 12 – Entrada do processo de geração de HTML.
+A função render recebe o elemento que descreve a interface e delega sua con-
+versão à função internarender_element. O dicionário de tratadores começa vazio e é
+preenchido à medida que os componentes são percorridos. Ao término do processamento,
+render_element devolve o HTML gerado, o dicionário preenchido e o próximo identifica-
+dor disponível. Esse último valor é utilizado no controle interno da renderização e, por isso,
+é descartado porrender, que retorna somente os dois resultados necessários à integração
+com o hospedeiro.
+A geração da marcação depende da variante deElement(msg) encontrada. Um
+elemento de texto produz conteúdo textual; um botão produz uma tagbutton; e um
+campo de entrada produz a marcação correspondente ao tipo de campo. Linhas e colunas
+produzem contêineres cujas propriedades de Flexbox organizam os componentes filhos na
+direção definida pelo agrupamento.
+Comoosagrupamentospodemconteroutrosagrupamentos,afunção render_element
+percorre essa estrutura recursivamente. Para gerar o HTML de uma linha, por exemplo, é
+necessário gerar o HTML de cada um de seus filhos e reuni-los no contêiner da linha. O
+mesmo procedimento se aplica quando um desses filhos é uma coluna ou outro componente
+composto.
+Durante esse percurso, a biblioteca também registra os tratadores. Cada filho
+recebe o próximo identificador disponível e o dicionário construído até aquele momento.
+Caso possua um tratador, seu processamento acrescenta uma associação ao dicionário e
+avança o identificador. Os valores atualizados são então utilizados no processamento do
+filho seguinte. Dessa forma, mesmo os componentes localizados em diferentes níveis de
+40
+
+PÁGINA PDF 42
+aninhamento recebem identificadores distintos dentro de uma mesma renderização.
+A função register_handler, apresentada na Listagem 13, realiza o registro de
+um tratador e produz o atributo HTML que fará referência a ele.
+1fnregister_handler(
+2name:String,
+3handler: Option(Handler(msg)),
+4next:Int,
+5handlers: Dict(Int, Handler(msg)),
+6) -> #(String, Dict(Int, Handler(msg)),Int) {
+7casehandler {
+8None -> #("", handlers, next)
+9
+10Some(handler) -> {
+11lethandlers = dict.insert(handlers, next, handler)
+12
+13#(
+14" data-sgleam-" <> name <> "=\""
+15<> int.to_string(next) <> "\"",
+16handlers,
+17next + 1,
+18)
+19}
+20}
+21}
+Listagem 13 – Registro de tratadores durante a renderização.
+O registro preserva um contrato simples: quando há tratador, ele recebe um
+identificador único naquela renderização, incluído tanto no dicionário quanto em um
+atributo data-sgleam-* do HTML; quando não há, nenhuma associação é criada. Por
+exemplo, o acionamento de um botão associado ao identificador zero pode produzir o
+atributo data-sgleam-press="0". O HTML transporta somente a referência, enquanto a
+função que produz a mensagem permanece no dicionário.
+Essa associação vale para a versão da interface que a originou. Uma nova cha-
+mada de render reconstrói os tratadores e reinicia a numeração, o que exige verificar a
+correspondência entre a apresentação e o evento recebido, conforme a Subseção 5.7.
+O módulo também converte conteúdos textuais e propriedades em marcação segura
+para apresentação. Caracteres com significado especial em HTML são escapados, impedindo
+que textos da aplicação sejam interpretados como elementos ou atributos. Propriedades
+dos componentes, como disponibilidade para interação e valores opcionais, são traduzidas
+para os atributos correspondentes.
+Ao final desse processo, a descrição construída porview foi convertida em HTML, e
+41
+
+PÁGINA PDF 43
+os tratadores associados às interações foram reunidos em um dicionário. Cabe à integração
+com o hospedeiro utilizar esses resultados para apresentar a interface e encaminhar as
+interações à biblioteca, conforme descrito na Subseção 5.7.
+5.5 Processamento de eventos e ciclo de atualização
+Depois que a interface é apresentada, as interações do usuário precisam retornar à
+aplicação para que seu estado possa ser atualizado. Um clique em um botão, por exemplo,
+informa que uma interação ocorreu, mas não determina, por si só, qual alteração deve
+ser realizada no modelo. O mesmo tipo de interação pode representar um incremento, a
+remoção de um item ou a confirmação de uma operação, dependendo do comportamento
+definido pela aplicação.
+Por esse motivo, a SHOW distingue eventos de mensagens. O evento representa a
+interação recebida do ambiente, incluindo o conteúdo associado a ela, quando houver. A
+mensagem representa o significado dessa interação para a aplicação e é o valor recebido
+pela função update. A conversão entre essas duas representações é realizada pelo tratador
+associado ao componente.
+Conforme apresentado na Subseção 5.4, os tratadores são armazenados em um
+dicionário durante a geração do HTML. Cada tratador recebe um identificador, que também
+é incluído na marcação do componente. Quando uma interação ocorre, o hospedeiro
+encaminha esse identificador à biblioteca, permitindo recuperar o tratador que deverá
+produzir a mensagem.
+A Listagem 14 apresenta os tipos utilizados nessa conversão. O tipoEvent descreve
+o conteúdo da interação, enquantoHandler(msg) representa o comportamento capaz de
+produzir uma mensagem do tipomsg.
+1pub typeEvent {
+2NoValue
+3StringValue(String)
+4BoolValue(Bool)
+5}
+6
+7pub opaque typeHandler(msg) {
+8Constant(msg)
+9FromString(fn(String) -> msg)
+10FromBool(fn(Bool) -> msg)
+11}
+Listagem 14 – Representação de eventos e tratadores.
+O tipo Event distingue interações sem conteúdo, com valor textual ou com valor
+booleano. O tipo opacoHandler(msg) define a conversão correspondente: uma mensagem
+42
+
+PÁGINA PDF 44
+constante ou uma função que recebe o conteúdo e produz uma mensagem da aplicação.
+Dessa forma, a interface pode transportar entradas de usuário sem expor os detalhes dessa
+representação ao código que utiliza os componentes.
+A função apply, apresentada na Listagem 15, recebe um tratador e o conteúdo de
+um evento. Seu papel é verificar se os dois são compatíveis e, em caso positivo, produzir a
+mensagem correspondente.
+1pub fnapply(
+2handler: Handler(msg),
+3event: Event,
+4) ->Result(msg,Nil) {
+5casehandler, event {
+6Constant(message), NoValue ->
+7Ok(message)
+8
+9FromString(to_message), StringValue(value) ->
+10Ok(to_message(value))
+11
+12FromBool(to_message), BoolValue(value) ->
+13Ok(to_message(value))
+14
+15_, _ ->
+16Error(Nil)
+17}
+18}
+Listagem 15 – Conversão de um evento em mensagem.
+A função retornaOk(msg) quando o evento corresponde ao formato esperado pelo
+tratador. Em combinações incompatíveis, retornaError(Nil) e nenhuma mensagem é
+encaminhada à atualização. Essa verificação protege a fronteira entre os dados dinâmicos
+recebidos do hospedeiro e as mensagens tipadas da aplicação.
+Antes de chamar apply, a biblioteca precisa interpretar a entrada recebida do
+hospedeiro. Essa responsabilidade pertence ao módulo interno de entrada, que verifica a
+estrutura dos dados, extrai o identificador do tratador e converte o conteúdo da interação
+para uma das variantes de Event. O identificador é então utilizado para consultar o
+dicionário construído durante a renderização.
+Há, portanto, três situações em que uma entrada pode ser descartada: os dados
+recebidos não possuem a estrutura esperada; o identificador não corresponde a um tratador
+registrado; ou o conteúdo do evento é incompatível com o tratador encontrado. Em
+qualquer desses casos, a entrada não produz uma chamada aupdate. O modelo permanece
+inalterado por essa entrada, e o processamento da aplicação pode continuar.
+Quando a conversão produz uma mensagem válida, ela é encaminhada à função
+43
+
+PÁGINA PDF 45
+update, juntamente com o modelo atual. Essa função calcula o próximo modelo. A função
+view pode então descrever a interface correspondente ao novo estado, e a renderização
+transforma essa descrição em HTML e em um novo dicionário de tratadores.
+No contador da Subseção 5.8, um clique no botão de incremento chega como evento
+com o identificador do tratador registrado. A decodificação recupera a associação feita
+por button.on_press(Incrementar) e produz a mensagemIncrementar; então update
+calcula o próximo valor eview descreve a nova apresentação. O navegador não recebe nem
+precisa conhecer o nome do construtor da mensagem.
+Além das interações da interface, o ciclo de execução precisa considerar as tarefas
+descritas pela aplicação. Uma tarefa representa uma operação cuja execução é delegada
+a um interpretador. Seus resultados retornam como mensagens, permitindo que sejam
+processados pela mesma funçãoupdate utilizada no tratamento das interações do usuário.
+As interfaces SimpleApp e App diferem na forma de expressar essa participação
+das tarefas. NaSimpleApp, as funções de inicialização e atualização retornam somente o
+modelo. Na App, essas funções retornam um par formado pelo modelo e por uma tarefa.
+Esse par permite descrever tanto o estado resultante quanto uma operação a ser executada
+em seguida.
+Para compartilhar a coordenação interna, a biblioteca adapta as funções da
+SimpleApp ao formato utilizado pelaApp. A adaptação acrescentatask.none() ao modelo
+retornado, indicando que não há uma tarefa a executar. A Listagem 16 apresenta esse
+procedimento.
+1pub fncreate_simple(
+2init:fn() -> model,
+3view:fn(model) -> Element(msg),
+4update:fn(model, msg) -> model,
+5) -> App(model, msg) {
+6letapplication = create(
+7fn() { #(init(), task.none()) },
+8view,
+9fn(model, message) {
+10#(update(model, message), task.none())
+11},
+12)
+13
+14App(..application, mode: BatchEvents)
+15}
+Listagem 16 – Adaptação interna das funções da SimpleApp.
+A função recebida eminit é envolvida por outra função, que executa a inicialização
+e reúne seu resultado comtask.none(). O mesmo ocorre comupdate: o modelo calculado
+44
+
+PÁGINA PDF 46
+pela função da aplicação é convertido em um par de modelo e tarefa. A funçãoview é
+repassada diretamente, pois seu contrato é o mesmo nas duas interfaces.
+Essa adaptação mantém simples as funções escritas pelo usuário daSimpleApp e
+permite que o núcleo da biblioteca trabalhe com um formato uniforme. A última expressão
+de create_simpleconfiguratambémomodo BatchEvents,quedeterminacomooseventos
+disponíveis são processados.
+No modo BatchEvents da SimpleApp, as mensagens disponíveis são aplicadas
+sucessivamente ao modelo antes da geração de uma nova interface. Por exemplo, dois
+incrementos sobre o valor quatro produzem o modelo seis para a renderização seguinte.
+A Apputilizaomodo EachUpdate,noqualcadaeventoéprocessadoindividualmente
+e seguido de uma nova apresentação, pois cada atualização pode produzir uma tarefa
+que precisa ser executada antes do próximo evento. Nesse caso, o ciclo também precisa
+considerar a tarefa associada a cada atualização. Depois de obter o par de modelo e tarefa,
+ele gera a visualização correspondente ao modelo e verifica se a execução deve terminar.
+Caso deva continuar, a tarefa é encaminhada ao interpretador.
+O interpretador executa a tarefa e devolve uma lista de mensagens. Essas mensagens
+são acrescentadas às mensagens pendentes do ciclo e posteriormente entregues aupdate.
+Dessa maneira, tanto uma interação do usuário quanto o resultado de uma tarefa podem
+provocar uma atualização, desde que sejam representados por mensagens reconhecidas
+pela aplicação.
+A função run_with, apresentada na Listagem 17, permite fornecer explicitamente
+o interpretador utilizado na execução.
+1pub fnrun_with(
+2app: App(model, msg),
+3execute:fn(Task(msg)) -> List(msg),
+4) ->Nil{
+5loop(app, app.init(), [], execute)
+6}
+Listagem 17 – Entrada do ciclo com um interpretador de tarefas.
+O parâmetro app reúne a configuração da aplicação. O parâmetroexecute é a
+função responsável por receber uma tarefa do tipoTask(msg) e devolver as mensagens pro-
+duzidas por sua execução. A chamada aloop inicia o ciclo com o resultado deapp.init(),
+uma lista inicialmente vazia de mensagens pendentes e o interpretador fornecido.
+Nos exemplos e na verificação técnica, a função run chama run_with com o
+interpretador controlado fake.demo_messages, escrito em Gleam. Esse interpretador
+retorna mensagens predefinidas para as descrições de tarefas, tornando possível verificar o
+ciclo de atualização de maneira determinística. Seu contrato é síncrono, de modo que as
+45
+
+PÁGINA PDF 47
+mensagens são devolvidas diretamente à execução, sem serem recebidas como eventos do
+hospedeiro.
+O contrato deexecute não permite que o interpretador devolva um novo modelo
+diretamente. Para que o resultado de uma tarefa altere o estado, ele precisa ser expresso
+como mensagem e passar porupdate. As regras de transformação do modelo permanecem,
+assim, concentradas na função de atualização.
+Quando não existem mensagens pendentes nem eventos disponíveis, o ciclo utiliza
+os mecanismos de espera oferecidos pelo ambiente. O resultado dessa espera informa se
+uma nova entrada está disponível, se um intervalo de espera terminou ou se a execução foi
+interrompida. Com base nesse resultado, o ciclo determina como prosseguir.
+A aplicação também pode definir uma condição de encerramento por meio de
+stop_when. Essa operação recebe um predicado sobre o modelo, isto é, uma função que
+informa se o estado atual satisfaz a condição escolhida para terminar a execução. A
+verificação ocorre depois da apresentação do estado e antes de continuar com a tarefa
+e as mensagens seguintes. Quando o predicado indica o encerramento, o ciclo termina
+preservando a apresentação correspondente ao último modelo. Isso permite que o estado
+final seja exibido mesmo quando nenhuma nova atualização será processada.
+5.6 Representação e composição de tarefas
+A interface App permite que uma atualização produza, além do modelo, a descrição
+de uma tarefa. Essa representação separa a decisão sobre uma operação de sua realização
+no ambiente. Construir uma tarefa significa produzir um valor que descreve o trabalho
+solicitado.
+O módulo sgleam/task utiliza o tipo parametrizado Task(a), apresentado na
+Listagem 18. Nesse contrato, descrever uma solicitação HTTP ou um temporizador não
+equivale a executá-lo: a execução depende do interpretador associado à aplicação. O
+parâmetro a representa o valor produzido ao término da tarefa. No contrato de uma
+aplicação, esse valor corresponde ao tipo das mensagens.
+1pub typeTask(a) {
+2None
+3Done(value: a)
+4
+5Get(
+6url:String,
+7next:fn(Result(String, HttpError)) -> Task(a),
+8)
+9
+10Post(
+11url:String,
+46
+
+PÁGINA PDF 48
+12body: Body,
+13next:fn(Result(String, HttpError)) -> Task(a),
+14)
+15
+16WakeUp(
+17delay_ms:Int,
+18next:fn(Nil) -> Task(a),
+19)
+20}
+Listagem 18 – Representação das tarefas.
+As variantes Get, Post e WakeUp foram selecionadas para representar operações
+frequentes em exemplos interativos: obtenção de informações, envio de dados e solicitação
+de retorno após um intervalo. Esse conjunto limitado permite introduzir a descrição e a
+composição de efeitos sem ampliar excessivamente a API. A definição dessas tarefas não
+implica sua execução imediata, que permanece sob responsabilidade de um interpretador.
+A variante None representa uma tarefa que termina sem produzir valor. Ela é
+utilizada quando uma transição modifica apenas o modelo. Sua presença não encerra a
+aplicação: indica somente que não há resultado de tarefa a encaminhar naquela transição.
+A variante Done representa um resultado disponível. Quando utilizada como
+Task(msg), contém uma mensagem a ser devolvida ao ciclo de atualização. Durante
+a composição de tarefas, também pode transportar um valor intermediário.
+As variantesGet e Post descrevem solicitações HTTP. Além dos dados da solici-
+tação, elas armazenam uma função que determina a continuação a partir do resultado.
+O tipo Result(String, HttpError) representa uma resposta textual bem-sucedida ou
+uma falha.
+A representação de falhas distingue endereço inválido, esgotamento do tempo de
+espera, erro de rede e código de estado considerado malsucedido. Esses casos permitem
+que a aplicação formule mensagens e decisões específicas para os resultados recebidos. A
+interpretação de formatos como JSON permanece no código que utiliza a resposta textual.
+O corpo de uma solicitaçãoPost é representado pelo tipoBody, que pode indicar
+ausência de conteúdo ou um texto acompanhado de seu tipo de conteúdo. Essa estrutura
+descreve os dados da solicitação; sua construção não realiza automaticamente a codificação
+ou a validação de um documento JSON.
+A varianteWakeUp descreve uma solicitação de retorno após um intervalo, expresso
+em milissegundos. Sua continuação recebeNil, pois a informação relevante é a conclusão da
+espera. A função pública normaliza intervalos negativos para zero. Essa tarefa representa
+uma única solicitação de retorno, e não um temporizador periódico.
+47
+
+PÁGINA PDF 49
+As continuações permitem expressar o que deve acontecer depois de um resultado
+sem executar a operação durante a construção da tarefa. A Listagem 19 apresenta uma
+função que descreve uma consulta e transforma seu resultado em mensagem.
+1pub typeMsg {
+2RespostaRecebida(Result(String, task.HttpError))
+3}
+4
+5fnconsultar(url:String) -> task.Task(Msg) {
+6useresultado <- task.get(url)
+7task.done(RespostaRecebida(resultado))
+8}
+Listagem 19 – Descrição de uma consulta e de sua mensagem de retorno.
+A expressão use fornece à funçãotask.get a continuação que recebe o resultado.
+O corpo dessa continuação constrói a mensagem RespostaRecebida e a envolve em
+task.done. Portanto, a funçãoconsultar descreve tanto a solicitação quanto a forma de
+encaminhar seu resultado.
+A composição sequencial é oferecida portask.then. Essa função recebe uma tarefa
+e uma função que constrói a etapa seguinte a partir do valor produzido pela primeira. Sua
+implementação está apresentada na Listagem 20.
+1pub fnthen(
+2first: Task(a),
+3next:fn(a) -> Task(b),
+4) -> Task(b) {
+5casefirst {
+6None -> None
+7
+8Done(value) -> next(value)
+9
+10Get(url, continue) ->
+11Get(url,fn(result) {
+12then(continue(result), next)
+13})
+14
+15Post(url, body, continue) ->
+16Post(url, body,fn(result) {
+17then(continue(result), next)
+18})
+19
+20WakeUp(delay_ms, continue) ->
+21WakeUp(delay_ms,fn(result) {
+22then(continue(result), next)
+23})
+24}
+48
+
+PÁGINA PDF 50
+25}
+Listagem 20 – Composição sequencial de tarefas.
+Quando a primeira tarefa éDone, o valor está disponível para construir a próxima
+etapa. Quando éNone, não há valor a fornecer, e a composição também resulta emNone.
+Nos demais casos, a operação descrita é preservada, e sua continuação é modificada para
+incorporar a etapa seguinte.
+Essa implementação realiza a composição sobre a própria estrutura das tarefas. A
+função then não precisa acessar a rede ou aguardar um intervalo para construir a sequência.
+Essas ações pertencem à interpretação da descrição resultante.
+A composição também não determina automaticamente como uma falha HTTP
+deve ser tratada. Quando o valor produzido é umResult, cabe à continuação examinar
+seus casos e escolher entre prosseguir, produzir uma mensagem de falha ou terminar sem
+novo resultado.
+A representação de tarefas aproxima a interação com o ambiente de conceitos
+funcionais já utilizados no restante da biblioteca: tipos algébricos descrevem alternativas,
+funções representam continuações e a composição organiza etapas. Sua utilização permite
+discutir a diferença entre transformar dados e solicitar uma operação, mantendo explícita
+a maneira pela qual o resultado retorna à aplicação. O Apêndice A apresenta uma
+aplicação completa que utiliza tarefas para realizar uma consulta HTTP, executada com o
+interpretador simulado.
+5.7 Integração com o Sgleam e o SimpleCode
+A SHOW utiliza a infraestrutura do Sgleam para apresentar interfaces e receber
+interações. Na configuração web, o SimpleCode participa como hospedeiro da apresentação.
+A integração conecta a descrição produzida pela biblioteca aos mecanismos que atualizam
+a interface no navegador e encaminham os eventos ao programa.
+Essa organização distribui responsabilidades entre as partes do sistema. A SHOW
+constrói os elementos, produz o HTML e associa eventos a mensagens. O Sgleam oferece as
+operações pelas quais o programa se comunica com o ambiente. O SimpleCode apresenta
+o resultado no navegador e observa as interações realizadas sobre ele.
+O módulo sgleam/system declara as funções utilizadas nessa comunicação. Entre
+elas estão show_view, que recebe o HTML,next_event, que consulta a próxima entrada
+disponível, e wait_event, que permite aguardar novos acontecimentos. A Listagem 21
+apresenta duas declarações dessa interface.
+1@external(
+2javascript,
+49
+
+PÁGINA PDF 51
+3"../sgleam/sgleam_ffi.mjs",
+4"show_view",
+5)
+6pub fnshow_view(html:String) ->Nil
+7
+8@external(
+9javascript,
+10"../sgleam/sgleam_ffi.mjs",
+11"next_event",
+12)
+13pub fnnext_event() ->Result(Dynamic,Nil)
+Listagem 21 – Declarações de comunicação com o ambiente.
+As anotações @external associam essas funções a implementações JavaScript
+fornecidas pela infraestrutura. Essa interface de funções externas permite que o código
+Gleam utilize os serviços disponíveis no ambiente sem incorporar os detalhes do navegador
+às funções de visualização e atualização.
+A função show_view encaminha a apresentação ao mecanismo disponibilizado pelo
+Sgleam. No sentido inverso,next_event retorna um valor dinâmico, pois os dados atra-
+vessam a fronteira entre o ambiente e o programa tipado. Por esse motivo, a decodificação
+descrita na Subseção 5.5 é necessária antes de produzir uma mensagem da aplicação.
+No SimpleCode, a classeGuiView, preexistente a este trabalho, concentra a apre-
+sentação de uma interface e o encaminhamento de suas interações. O conteúdo é inserido
+em uma região de Shadow DOM, reduzindo a interferência entre os estilos do ambiente de
+programação e os elementos produzidos pelo programa.
+A apresentação inicial cria a estrutura visual correspondente ao HTML recebido.
+Nas atualizações seguintes, a implementação utiliza a bibliotecamorphdom para reconciliar
+a estrutura existente com a nova descrição. Portanto, produzir novamente o HTML na
+SHOW não implica, por si só, substituir integralmente todos os elementos apresentados.
+O hospedeiro também traduz os acontecimentos do navegador para o protocolo de
+eventos utilizado pela execução. Interações como clique, entrada textual e alteração de
+seleção precisam ser relacionadas ao identificador do tratador e aos dados pertinentes. A
+aplicação recebe posteriormente uma mensagem tipada, como a alteração de um nome ou
+a confirmação de uma escolha.
+Essa tradução concentra particularidades do navegador na integração. Por exemplo,
+a confirmação de um campo por meio da tecla Enter precisa ser reconhecida como uma
+interação específica, enquanto a alteração de uma caixa de seleção precisa transportar um
+valor booleano.
+Outro aspecto da integração é a correspondência entre o evento e a versão da
+50
+
+PÁGINA PDF 52
+interface apresentada. Como os identificadores de tratadores são atribuídos durante a
+renderização, uma nova descrição pode associar um mesmo número a outro componente.
+O hospedeiro verifica a correspondência entre a apresentação exibida e a produzida pela
+execução antes de encaminhar a interação.
+Esse cuidado evita interpretar uma ação originada em uma apresentação anterior
+utilizando as associações de uma nova apresentação. Assim, o transporte do evento precisa
+preservar não apenas seu conteúdo, mas também sua relação com o estado visual que o
+originou.
+A integração completa o ciclo da SHOW sem transferir as regras da aplicação
+ao navegador. O hospedeiro apresenta os elementos e coleta as interações; a biblioteca
+converte essas informações em mensagens; e a funçãoupdate continua responsável por
+decidir como o modelo deve mudar.
+5.8 Aplicações demonstrativas
+As aplicações demonstrativas apresentam a utilização da biblioteca em situações
+de complexidade crescente. Um contador permite observar a estrutura mínima de uma
+aplicação, dois grupos de opções demonstram seleções independentes e um formulário
+reúne diferentes componentes e mensagens com dados associados. A descrição de tarefas
+acrescenta exemplos de organização das operações e de seus resultados.
+A Listagem 22 apresenta um contador construído com aSimpleApp. O modelo é
+um inteiro, e o tipoMsgrepresenta as três operações disponíveis.
+1importgleam/int
+2importsgleam/show/button
+3importsgleam/show/element.{typeElement}
+4importsgleam/show/layout
+5importsgleam/show/simple_app
+6importsgleam/show/text
+7
+8pub typeMsg {
+9Incrementar
+10Decrementar
+11Reiniciar
+12}
+13
+14fninit() ->Int{
+150
+16}
+17
+18fnupdate(model:Int, message: Msg) ->Int{
+19casemessage {
+20Incrementar -> model + 1
+51
+
+PÁGINA PDF 53
+21Decrementar -> model - 1
+22Reiniciar -> 0
+23}
+24}
+25
+26fnview(model:Int) -> Element(Msg) {
+27layout.column([
+28text.new("Valor: " <> int.to_string(model))
+29|> text.done,
+30layout.row([
+31button.new("+")
+32|> button.on_press(Incrementar)
+33|> button.done,
+34button.new("-")
+35|> button.on_press(Decrementar)
+36|> button.done,
+37button.new("Reiniciar")
+38|> button.on_press(Reiniciar)
+39|> button.done,
+40])
+41|> layout.done,
+42])
+43|> layout.done
+44}
+45
+46pub fnmain() {
+47simple_app.create(init, view, update)
+48|> simple_app.run
+49}
+Listagem 22 – Contador construído com a SimpleApp.
+A inicialização produz zero. A atualização utiliza correspondência de padrões para
+determinar o próximo valor, e a visualização descreve o texto e os botões a partir do
+modelo recebido. As mensagens associadas aos botões não alteram diretamente o inteiro:
+elas indicam qual transformação deve ser calculada porupdate.
+O exemplo também mostra a composição dos elementos. Os botões são organizados
+em uma linha, que é inserida em uma coluna juntamente com o texto. Como os agru-
+pamentos resultam em elementos, a composição utiliza o mesmo tipo empregado pelos
+componentes individuais.
+A Figura 6 apresenta a interface produzida pela listagem após um incremento. O
+valor exibido corresponde ao modelo atualizado, e os três botões permitem incrementar,
+decrementar e reiniciar o contador.
+52
+
+PÁGINA PDF 54
+Valor: 1
+ +
+-
+Reiniciar
+Figura 6 – Interface do contador construído com a SimpleApp.
+Fonte: Elaboração própria.
+A construção do contador também pode seguir as etapas do projeto sistemático
+de programas discutido no Capítulo 2 (FELLEISEN et al., 2018). A definição de dados
+corresponde ao modelo, um inteiro, e ao tipoMsg, que possui um caso para cada acon-
+tecimento relevante. As assinaturas deupdate e view são determinadas por esses tipos.
+Como as duas funções são puras, os exemplos podem ser escritos antes da implementação e
+verificados com o módulosgleam/check, como mostra a Listagem 23. A implementação de
+update, por fim, segue a forma do tipoMsg, com um ramo docase para cada mensagem.
+1pub fnupdate_examples() {
+2check.eq(update(4, Incrementar), 5)
+3check.eq(update(4, Decrementar), 3)
+4check.eq(update(4, Reiniciar), 0)
+5}
+6
+7pub fnview_examples() {
+8check.true(string.contains(html.to_html(view(4)), "Valor: 4"))
+9}
+Listagem 23 – Exemplos para as funções do contador.
+Osexemplosde updateverificamatransformaçãoproduzidaporcadamensagem.Os
+de view convertem a interface em texto comhtml.to_html e verificam o valor apresentado.
+Esses exemplos são executados pelo comandosgleam test e não dependem do navegador.
+O mesmo procedimento pode ser empregado em aplicações com modelos compostos:
+primeiro se definem os dados e as mensagens, depois se elaboram casos para a transformação
+do estado e para a apresentação esperada. Essa organização orienta a leitura do formulário
+e a verificação técnica descrita no Capítulo 6.
+Outro exemplo apresenta dois grupos de opções independentes. Cada grupo oferece
+as mesmas alternativas, mas mantém sua própria seleção no modelo. A Listagem 24
+apresenta o código completo dessa aplicação.
+1importgleam/option.{typeOption, None, Some}
+2importsgleam/show/button
+3importsgleam/show/element.{typeElement}
+4importsgleam/show/layout
+5importsgleam/show/radio_group
+6importsgleam/show/simple_app
+53
+
+PÁGINA PDF 55
+7importsgleam/show/text
+8
+9typeTamanho {
+10Pequeno
+11Medio
+12Grande
+13}
+14
+15typeModel {
+16Model(
+17first: Option(Tamanho),
+18second: Option(Tamanho),
+19)
+20}
+21
+22typeMsg {
+23First(Tamanho)
+24Second(Tamanho)
+25Clear
+26}
+27
+28fninit() -> Model {
+29Model(None, Some(Medio))
+30}
+31
+32fnupdate(model: Model, message: Msg) -> Model {
+33casemessage {
+34First(value) ->
+35Model(..model, first: Some(value))
+36
+37Second(value) ->
+38Model(..model, second: Some(value))
+39
+40Clear ->
+41Model(None, None)
+42}
+43}
+44
+45fnnome(selecao: Option(Tamanho)) ->String{
+46caseselecao {
+47None -> "Nenhum"
+48Some(Pequeno) -> "pequeno"
+49Some(Medio) -> "medio"
+50Some(Grande) -> "grande"
+51}
+52}
+53
+54
+
+PÁGINA PDF 56
+54fntamanhos(
+55selecao: Option(Tamanho),
+56rotulo:String,
+57mensagem:fn(Tamanho) -> Msg,
+58) -> Element(Msg) {
+59letgrupo =caseselecao {
+60None -> radio_group.new()
+61Some(value) ->
+62radio_group.new()
+63|> radio_group.select(value)
+64}
+65
+66grupo
+67|> radio_group.label(rotulo)
+68|> radio_group.option(Pequeno, "Pequeno")
+69|> radio_group.option(Medio, "Médio")
+70|> radio_group.option(Grande, "Grande")
+71|> radio_group.on_select(mensagem)
+72|> radio_group.done
+73}
+74
+75fnview(model: Model) -> Element(Msg) {
+76layout.column([
+77text.new("Primeiro: " <> nome(model.first))
+78|> text.done,
+79tamanhos(model.first, "Primeiro tamanho", First),
+80text.new("Segundo: " <> nome(model.second))
+81|> text.done,
+82tamanhos(model.second, "Segundo tamanho", Second),
+83button.new("Limpar seleções")
+84|> button.on_press(Clear)
+85|> button.done,
+86])
+87|> layout.done
+88}
+89
+90pub fnmain() {
+91simple_app.create(init, view, update)
+92|> simple_app.run
+93}
+Listagem 24 – Aplicação com dois grupos de opções independentes.
+O tipoTamanho define as alternativas e os dois camposOption(Tamanho) permitem
+representar escolhas independentes, inclusive a ausência de seleção. As mensagensFirst e
+Second atualizam apenas o campo correspondente, enquantoClear limpa ambos. A função
+tamanhos reutiliza uma única construção de grupo, parametrizada pelo valor selecionado,
+55
+
+PÁGINA PDF 57
+pelo rótulo e pela função que produz a mensagem. Isso explicita como tipos algébricos,
+componentes reutilizáveis e mensagens permitem manter estados independentes na mesma
+interface.
+A Figura 7 apresenta a interface após a seleção da alternativa grande no primeiro
+grupo. O segundo mantém a alternativa média definida na inicialização, evidenciando a
+independência entre as duas seleções.
+Primeiro: grande
+ Pequeno
+Médio
+Grande
+Segundo: medio
+ Pequeno
+Médio
+Grande
+Limpar seleções
+Figura 7 – Grupos de opções com seleções independentes.
+Fonte: Elaboração própria.
+A aplicação utiliza a mesma estrutura deinit, update e view do contador, mas
+acrescenta a representação explícita de uma seleção opcional por grupo. Essa estrutura é
+apresentada integralmente aqui, sem repetir seu funcionamento nas demais seções.
+Uma aplicação mais abrangente é o formulário de inscrição em uma oficina, apre-
+sentado na Figura 8. O exemplo reúne texto, campo de entrada, área de texto, caixa de
+seleção, grupo de opções, seletor, link, botões e agrupamentos.
+56
+
+PÁGINA PDF 58
+SHOW — Inscrição em uma oficina
+Preencha os dados e confirme para visualizar sua inscrição.
+Nome:
+ Matheus
+Oficina:
+ Introdução ao Gleam
+Presencial
+Remota
+O que você espera aprender?
+ Conceitos básicos da
+linguagem Gleam.
+Quero receber material complementar
+Ver programação das oficinas
+Programação ilustrativa: Gleam às 9h; SHOW às 11h; mensagens às 14h.
+ Confirmar inscrição
+Limpar
+A confirmação será exibida aqui. Informe seu nome para continuar.
+Figura 8 – Formulário de inscrição construído com a SimpleApp.
+Fonte: Elaboração própria.
+Nesse formulário, o modelo reúne o nome do participante, a oficina escolhida,
+a modalidade, as expectativas e a preferência por receber material complementar. As
+interações produzem mensagens que atualizam os campos correspondentes. A confirmação
+modifica o estado para apresentar um resumo dos dados, enquanto a limpeza retorna o
+formulário à configuração inicial. O código completo dessa aplicação é apresentado no
+Apêndice A. Assim como no contador, os tipos do modelo e das mensagens oferecem uma
+referência para elaborar exemplos de atualização e verificar as informações descritas pela
+visualização.
+A apresentação do resumo depende do estado da aplicação. Dessa maneira, o
+exemplo permite observar como uma alteração nos dados pode modificar não apenas o
+conteúdo de um campo, mas também as informações exibidas pela interface.
+Os dados permanecem locais durante a execução, sem envio ou persistência. Por isso,
+o exemplo utiliza aSimpleApp: os comportamentos demonstrados podem ser representados
+por transformações diretas do modelo.
+Para apresentar a interfaceApp, o foco recai sobre a associação entre mudanças de
+estado e descrições de tarefas. Uma mensagem que solicita uma consulta pode, por exemplo,
+alterar o modelo para indicar uma operação pendente e retornar a tarefa correspondente.
+57
+
+PÁGINA PDF 59
+Posteriormente, uma mensagem com o resultado permite atualizar o conteúdo apresentado.
+As diferentes formas de descrição estão reunidas na Listagem 25. Os trechos
+demonstram a construção das tarefas e das mensagens de retorno; a realização das
+operações descritas pertence à camada de interpretação.
+1importsgleam/task
+2
+3pub typeMsg {
+4ConsultaConcluida(Result(String, task.HttpError))
+5EnvioConcluido(Result(String, task.HttpError))
+6IntervaloConcluido
+7}
+8
+9fnsem_operacao() -> task.Task(Msg) {
+10task.none()
+11}
+12
+13fnmensagem_disponivel() -> task.Task(Msg) {
+14task.done(IntervaloConcluido)
+15}
+16
+17fnconsultar(url:String) -> task.Task(Msg) {
+18useresultado <- task.get(url)
+19task.done(ConsultaConcluida(resultado))
+20}
+21
+22fnenviar(
+23url:String,
+24conteudo:String,
+25) -> task.Task(Msg) {
+26letbody = task.string_body(
+27"text/plain",
+28conteudo,
+29)
+30
+31useresultado <- task.post(url, body)
+32task.done(EnvioConcluido(resultado))
+33}
+34
+35fnaguardar() -> task.Task(Msg) {
+36use_ <- task.wake_up(1000)
+37task.done(IntervaloConcluido)
+38}
+Listagem 25 – Exemplos de construção de tarefas e mensagens.
+A função sem_operacao representa uma transição sem resultado adicional de ta-
+58
+
+PÁGINA PDF 60
+refa. A função mensagem_disponivel produz diretamente uma mensagem. As funções
+consultar e enviar descrevem solicitações e preservam o resultado completo nas mensa-
+gens, permitindo que a atualização diferencie sucesso e falha. Por fim,aguardar descreve
+o retorno após um intervalo.
+A composição pode organizar essas descrições em etapas. A Listagem 26 apresenta
+uma solicitação de espera seguida pela descrição de uma consulta.
+1fnconsultar_depois(url:String) -> task.Task(Msg) {
+2letespera = task.wake_up(1000,fn(_) {
+3task.done(Nil)
+4})
+5
+6use_ <- task.then(espera)
+7consultar(url)
+8}
+Listagem 26 – Composição de uma espera com uma consulta.
+Nesse caso, a primeira tarefa produzNil como valor intermediário. A funçãothen
+utiliza sua conclusão para construir a consulta. O resultado final continua sendo uma
+mensagem do tipoMsg, que pode ser encaminhada ao ciclo da aplicação.
+Os exemplos permitem relacionar a utilização da biblioteca aos conceitos apresen-
+tados na fundamentação. O contador evidencia funções de transformação e mensagens
+tipadas; os grupos de opções demonstram a independência das seleções; o formulário
+explora modelagem de dados e composição de componentes; e as tarefas apresentam
+continuações e composição de operações. Dessa forma, a SHOW oferece situações concretas
+nas quais os conceitos funcionais participam da construção e da organização de programas
+interativos.
+6 Análise e avaliação
+Este capítulo analisa as decisões de projeto e apresenta as evidências técnicas de
+atendimento aos objetivos do trabalho e os resultados da avaliação com estudantes. A
+discussão considera a API de componentes, as duas interfaces de aplicação, a integração
+com o Sgleam e o SimpleCode e os testes automatizados, além das percepções registradas
+em questionário. Ao final, são examinadas as limitações de escopo e as possibilidades de
+continuidade da biblioteca.
+6.1 Análise da solução e das decisões de projeto
+A organização MVU estabelece responsabilidades distintas para a representação do
+estado, sua atualização e a descrição da interface. Na SHOW, o modelo reúne os dados da
+59
+
+PÁGINA PDF 61
+aplicação, a funçãoupdate define como esses dados são transformados e a funçãoview
+descreve o que deve ser apresentado. Os componentes associam interações a mensagens,
+que são encaminhadas à atualização. Essa organização permite acompanhar como uma
+ação do usuário resulta em uma mudança de estado e, posteriormente, em uma nova
+apresentação.
+A concentração das transformações emupdate também facilita a identificação das
+regras da aplicação. Em um formulário, por exemplo, a alteração de um campo produz
+uma mensagem que informa o novo valor. A decisão de armazená-lo, validá-lo ou modificar
+outros dados relacionados pertence à atualização.
+A API de componentes segue um padrão recorrente de criação, configuração e
+finalização. Depois de conhecer esse padrão em um botão, o programador encontra uma
+organização semelhante ao construir campos e agrupamentos. Essa regularidade reduz a
+variedade de convenções da API e permite apresentar novos componentes a partir de uma
+estrutura já utilizada nos exemplos anteriores.
+A distinção entreSimpleApp e App permite introduzir os recursos da biblioteca em
+etapas. Uma aplicação inicial pode utilizar apenas um modelo inteiro e mensagens que
+representem operações sobre esse valor. Aplicações posteriores podem acrescentar tipos
+compostos, formulários e mensagens que transportem dados. Quando há necessidade de
+operações externas, as tarefas permitem descrevê-las mantendo seu retorno integrado ao
+processamento de mensagens.
+Os tipos genéricos estabelecem uma relação entre os componentes e as mensagens
+aceitas pela aplicação. Uma descrição do tipoElement(Msg), por exemplo, associa seus
+comportamentos a mensagens compatíveis comMsg. Essa relação permite detectar incom-
+patibilidades de tipos durante a compilação e explicita quais dados podem circular entre a
+interface e a atualização. Ela não substitui, entretanto, a verificação das entradas recebidas
+do ambiente externo.
+A separação entre eventos externos e mensagens tipadas complementa essa orga-
+nização. O navegador encaminha identificadores e valores simples, enquanto a biblioteca
+mantém os tratadores responsáveis por convertê-los em mensagens. A interpretação do
+protocolo fica concentrada na camada de entrada. Assim, o código da aplicação pode
+utilizar mensagens comoIncrementar ou AlterarNome, que expressam ações do problema
+tratado, sem interpretar diretamente os dados enviados pelo hospedeiro.
+A utilização do Sgleam e do SimpleCode aproveita a infraestrutura de execução e
+apresentação desses projetos. A SHOW fornece a descrição da interface e a coordenação de
+suas atualizações, enquanto as demais camadas oferecem os mecanismos necessários à inte-
+ração com o ambiente. Essa divisão permite desenvolver a biblioteca sobre a infraestrutura
+existente, mas exige compatibilidade entre os contratos utilizados pelos projetos.
+60
+
+PÁGINA PDF 62
+6.2 Verificação técnica
+A verificação técnica busca mostrar que a implementação apresenta os comporta-
+mentos descritos no Capítulo 5. Foram consideradas as seguintes propriedades:
+1. uma aplicação apresenta a visualização do modelo inicial e reapresenta a interface
+após o processamento das mensagens; na SimpleApp, eventos disponíveis podem ser
+agrupados antes da próxima apresentação, enquanto na App a atualização ocorre
+individualmente
+2. um evento recebido do hospedeiro é convertido na mensagem associada ao tratador
+da interface apresentada mais recentemente;
+3. as mensagens produzidas por tarefas são processadas em ordem de chegada e aplicadas
+ao modelo mais recente;
+4. a condição de encerramento (stop_when) é verificada para o modelo inicial e para
+os modelos atualizados, e a execução termina depois da apresentação final;
+5. grupos de opções produzem mensagens tipadas, admitem a ausência de seleção e são
+independentes entre si;
+6. as tarefas Get, Post e WakeUp, inclusive compostas, produzem as mensagens espera-
+das, e pedidos sem resposta prevista resultam em erro;
+7. a biblioteca funciona no hospedeiro web, isto é, no Sgleam compilado para WebAs-
+sembly e executado pelo SimpleCode.
+Cada propriedade é verificada por testes automatizados que compilam e executam
+programas que utilizam a SHOW. Nos testes do motor do Sgleam, o hospedeiro é substituído
+por uma simulação que fornece eventos predefinidos e registra o HTML apresentado. Nos
+testesdoSimpleCode,aplicaçõesdeexemplosãoexecutadaspelomesmoworkerutilizadono
+navegador, recebendo cliques e entradas de texto e devolvendo as visualizações produzidas.
+A Tabela 2 relaciona as propriedades aos testes que as verificam.
+61
+
+PÁGINA PDF 63
+Tabela 2 – Propriedades verificadas e testes correspondentes
+Propriedade Testes Projeto
+1, 2 contador comSimpleApp; processamento
+de eventos com os tratadores da última
+apresentação; fila de eventos vazia
+Sgleam (motor) e SimpleCode
+3 ordem das mensagens produzidas por
+tarefas
+Sgleam (motor)
+4stop_whenno modelo inicial e nos
+atualizados; retorno ao REPL depois da
+apresentação final
+Sgleam (motor) e SimpleCode
+5 grupos de opções Sgleam (motor) e SimpleCode
+6 aplicações de exemplo comGet,Poste
+WakeUp; cenários de tarefas pela linha de
+comando; pedidos desconhecidos
+Sgleam (motor e linha de
+comando) e SimpleCode
+7 aplicações de exemplo noworkerweb;
+exemplo completo com dados do
+Campeonato Brasileiro executado em
+WebAssembly
+SimpleCode e Sgleam
+(WebAssembly)
+Fonte: Elaboração própria.
+Todos os testes foram executados com sucesso: 12 testes do Sgleam (5 sobre
+aplicações e tarefas, 1 sobre grupos de opções, 5 sobre a execução de tarefas pela linha
+de comando e 1 com o exemplo completo em WebAssembly) e 7 testes ponta a ponta no
+SimpleCode. Os demais testes do Sgleam, assim como os demais testes do SimpleCode
+relativos ao Sgleam, também foram executados sem falhas, indicando que a integração
+da biblioteca não alterou o comportamento existente. O código está disponível no ramo
+tcc dos repositórios <https://github.com/Mathayuz/sgleam> e <https://github.com/
+Mathayuz/simplecode>.
+O exemplo do Campeonato Brasileiro (app_brasileirao.gleam) também permite
+relacionar a verificação ao projeto sistemático de programas apresentado na fundamentação.
+A lógica de classificação pode ser examinada por meio de exemplos de entrada e classificação
+esperada; update pode ser exercitada com mensagens e modelos conhecidos; e a saída de
+view pode ser inspecionada para verificar as informações representadas. Essas três frentes
+retomam o procedimento ilustrado pelo contador na Subseção 5.8, agora com dados e
+estados mais elaborados.
+Alguns aspectos não são cobertos por essa verificação. Os testes de tarefas utilizam
+um interpretador controlado que devolve respostas predefinidas. Assim, a verificação
+cobre a descrição, a composição e o encaminhamento dos resultados como mensagens,
+mas não mede operações de rede ou temporizadores reais. A preservação do foco e da
+posição do cursor durante as atualizações da interface também não foi objeto de um teste
+automatizado específico.
+62
+
+PÁGINA PDF 64
+6.3 Avaliação com estudantes
+A avaliação com estudantes complementou a verificação técnica com informações
+sobre a percepção de uso da SHOW na disciplina de Programação Funcional da UEM.
+O questionário foi aplicado após uma aula prática com duração total de uma hora e
+quarenta minutos, incluindo o preenchimento do formulário. Foram analisadas 16 respostas,
+registradas em 24 de novembro de 2026.
+A aula prática foi organizada em uma apresentação inicial dos conceitos e da bibli-
+oteca SHOW, acompanhada de dois exemplos de utilização. Em seguida, foram propostos
+dois exercícios práticos para que os estudantes aplicassem os conceitos apresentados e
+utilizassem os componentes da biblioteca. Após um período destinado à resolução pelos
+estudantes, foram apresentadas e discutidas as soluções dos exercícios. Ao final, foi aplicado
+o questionário de avaliação.
+Devido ao tempo disponível, não foram abordados o conteúdo de efeitos nem os
+recursos da biblioteca relacionados à descrição e à execução de tarefas. Assim, a avaliação
+com estudantes contemplou a construção de interfaces e a relação entre modelo, apresenta-
+ção e atualização, ficando a exploração dos recursos de efeitos como uma possibilidade
+para atividades e avaliações futuras.
+O instrumento reuniu oito afirmações, organizadas em três grupos: utilização da
+biblioteca, visualização das interfaces e utilidade na disciplina. Cada afirmação foi avaliada
+em uma escala de 1 a 5, de discordo totalmente a concordo totalmente, respectivamente.
+Havia também três campos para comentários adicionais, um por grupo. Todos os respon-
+dentes preencheram os oito itens, totalizando 128 avaliações numéricas, sem omissões. A
+análise foi descritiva, considerando as distribuições e medianas por item. As notas 4 e 5
+foram agrupadas como concordância para facilitar a comparação.
+A Tabela 3 apresenta as contagens e medianas. Os códigos U1 a U3 identificam os
+itens de utilização; V1 e V2, os de visualização; e D1 a D3, os de utilidade na disciplina. A
+Figura 9 compara as distribuições, mantendo visíveis também as avaliações mais baixas.
+63
+
+PÁGINA PDF 65
+Tabela 3 – Respostas à avaliação da SHOW (n= 16por item)
+Nota (contagem)
+Item Afirmação (síntese) 1 2 3 4 5 Mediana 4 ou 5
+U1 Clareza da relação entre modelo,
+apresentação e atualização
+0 0 1 6 9 5 15/16
+U2 Facilidade de utilizar os componentes para
+construir interfaces
+0 1 4 6 5 4 11/16
+U3 Facilidade de associar eventos às mensagens
+da aplicação
+0 1 1 5 9 5 14/16
+V1 Clareza da visualização do resultado do
+programa
+0 0 1 2 13 5 15/16
+V2 Facilidade de observar o efeito das alterações
+no código sobre a interface
+0 1 1 4 10 5 14/16
+D1 Criação de interfaces aplicando o processo de
+projeto de funções
+0 0 1 1 14 5 15/16
+D2 Atividades da disciplina mais interessantes
+com a SHOW
+0 0 1 4 11 5 15/16
+D3 Interesse em utilizar a SHOW em futuras
+turmas
+1 0 1 2 12 5 14/16
+Fonte: Elaboração própria a partir das respostas ao formulário de avaliação.
+Figura 9 – Distribuição das notas por item da avaliação da SHOW
+0 4 8 12 16
+U1 1 6 9
+U2 1 4 6 5
+U3 1 1 5 9
+V1 1 2 13
+V2 1 1 4 10
+D1 1 1 14
+D2 1 4 11
+D3 1 1 2 12
+Número de respostas
+Nota 1 Nota 2 Nota 3 Nota 4 Nota 5
+Fonte: Elaboração própria a partir das 16 respostas ao formulário.
+No grupo de utilização, 15 dos 16 respondentes concordaram com a clareza da
+relação entre modelo, apresentação e atualização (U1), e 14 concordaram com a facilidade
+de associar eventos a mensagens (U3). A facilidade de utilização dos componentes (U2)
+apresentou a menor concentração de concordância: 11 de 16 respostas, ou 68,8%, com
+mediana 4. Nesse item, houve quatro notas 3 e uma nota 2. Essa distribuição sugere que
+a utilização da API merece atenção no material de apoio e na apresentação gradual dos
+componentes, embora o questionário não permita identificar as causas dessas avaliações.
+Quanto à visualização, 15 de 16 respondentes concordaram que a interface permitiu
+64
+
+PÁGINA PDF 66
+visualizar com clareza o resultado do programa (V1), incluindo 13 notas 5. A facilidade de
+observar como as alterações no código modificavam a interface (V2) recebeu 14 notas 4 ou
+5. Esses resultados são compatíveis com a proposta de tornar observável o comportamento
+dos programas.
+No grupo de utilidade na disciplina, o item sobre aplicar o processo de projeto de
+funções à criação de interfaces (D1) recebeu 14 notas 5 e uma nota 4. O item sobre tornar
+as atividades mais interessantes (D2) também reuniu 15 notas 4 ou 5. Já o interesse na
+utilização da SHOW em futuras turmas (D3) recebeu 14 notas 4 ou 5, uma nota 3 e uma
+nota 1. As três perguntas abertas tiveram, cada uma, 15 campos vazios e uma resposta
+Não, sem comentários que permitissem aprofundar as razões das notas atribuídas.
+Os resultados oferecem evidências iniciais de aceitação da proposta pelos respon-
+dentes e apontam a facilidade de utilização dos componentes como um aspecto a investigar.
+Seu alcance é limitado ao grupo que respondeu ao formulário e às condições dessa aula.
+Nesse contexto, as avaliações sugerem que a SHOW tem potencial como recurso de apoio
+às atividades práticas de programação funcional, especialmente pela visualização dos
+resultados e pela aplicação do processo de projeto de funções na construção de interfaces.
+6.4 Limitações
+O conjunto de componentes da SHOW atende situações básicas de apresentação,
+entrada de dados e seleção. Entretanto, ele não abrange todos os controles encontrados em
+aplicações web. Interfaces que dependam de componentes mais específicos podem exigir a
+criação de novos elementos ou a ampliação das propriedades dos componentes existentes.
+A organização visual é oferecida principalmente por linhas e colunas. Ainda não
+há uma API geral para temas, espaçamento, responsividade ou personalização de estilos.
+Essa delimitação mantém reduzido o conjunto inicial de configurações, mas restringe o
+controle sobre a aparência e a adaptação da interface a diferentes tamanhos de tela.
+O funcionamento da solução depende da integração com o Sgleam e o SimpleCode.
+Alterações no formato dos eventos, na geração da apresentação ou nos mecanismos de
+comunicação podem exigir ajustes entre essas camadas. Além disso, o processamento precisa
+respeitar os limites da fila de eventos e manter a correspondência entre os identificadores
+recebidos e os tratadores associados à interface apresentada.
+As tarefas HTTP e de temporização são verificadas com respostas controladas,
+conformeoescopodointerpretadorutilizado.Acadarenderização,aSHOWgeranovamente
+a descrição HTML e o dicionário de tratadores. Embora o SimpleCode utilize o ‘morphdom‘
+para atualizar a interface sem substituir integralmente seus elementos, a geração dessas
+estruturas ainda pode representar um custo em aplicações maiores. Esse custo não foi
+avaliado neste trabalho.
+65
+
+PÁGINA PDF 67
+Neste trabalho, a expressão aplicação de página única refere-se à atualização da
+interface dentro de uma mesma página. O escopo apresentado não inclui mecanismos
+própriosderoteamento,integraçãocomohistóricodenavegaçãoouumaestruturaespecífica
+para organizar múltiplas telas. Aplicações que necessitem desses recursos dependem de
+mecanismos adicionais. A SHOW também não fornece, por si só, hospedagem, persistência
+em banco de dados ou infraestrutura de servidor: tais serviços pertencem a camadas
+externas à biblioteca de interface.
+6.5 Trabalhos futuros
+Entre as possibilidades de continuidade está a ampliação dos interpretadores de
+tarefas, de modo a associar as descrições de pedidos HTTP e temporizadores a operações
+concretas do hospedeiro. Outra possibilidade é ampliar o suporte da SHOW para a
+construção de aplicações desktop, o que motivou o requisito de componentes independentes
+de plataforma (Seção 5.1). Isso envolve investigar como executar e apresentar as interfaces
+em uma janela própria, além de definir os mecanismos de inicialização, encerramento e
+distribuição da aplicação nesse ambiente.
+A separação entre a descrição da interface e sua apresentação oferece um ponto
+de partida para essa evolução. Uma integração desktop poderá procurar preservar as
+funções de modelo, atualização e visualização, concentrando as adaptações na comunicação
+com o hospedeiro. Será necessário examinar quais partes da integração atual podem ser
+reutilizadas e quais dependem especificamente do ambiente web utilizado.
+Outra possibilidade é ampliar o conjunto de componentes e suas opções de apresen-
+tação. Novos controles poderão ser incorporados conforme as necessidades das aplicações
+desenvolvidas com a biblioteca. Uma API de estilos também poderá oferecer configurações
+de espaçamento, alinhamento e temas, mantendo simples a construção de interfaces que
+utilizem apenas as opções básicas. Também poderão ser investigados mecanismos de
+navegação entre telas e a hospedagem das aplicações desenvolvidas pelos estudantes, com
+acesso a banco de dados.
+O material de apoio poderá ser ampliado com aplicações comentadas que apresentem
+os recursos de forma gradual. Um conjunto de exemplos pode partir de um contador,
+introduzir modelos compostos e, em seguida, explorar formulários e operações externas. A
+explicação das mudanças entre esses exemplos permitirá mostrar por que cada recurso é
+introduzido e como ele participa do ciclo de atualização.
+Esses exemplos também poderão abordar interfaces com diferentes estados, como
+formulários em edição, operações em andamento e apresentação de resultados. Tais si-
+tuações permitem demonstrar como tipos, mensagens e funções podem representar o
+comportamento da aplicação de maneira explícita.
+66
+
+PÁGINA PDF 68
+OutrafrentedeinvestigaçãoéanalisarocustodegerarnovamenteadescriçãoHTML
+e o dicionário de tratadores em interfaces maiores, bem como examinar a acessibilidade dos
+componentes e a preservação do foco durante as atualizações. Esses aspectos podem orientar
+melhorias técnicas sem alterar a separação entre modelo, atualização e apresentação.
+67
+
+PÁGINA PDF 69
+7 Conclusão
+Este trabalho apresentou a SHOW, uma biblioteca educativa desenvolvida em
+Gleam e integrada ao Sgleam para a construção de aplicações web interativas. A solução
+adapta a organização Model-View-Update ao ambiente de ensino, permitindo descrever o
+estado por valores imutáveis, representar interações por mensagens e construir a interface
+por meio de funções. Com isso, foram reunidos recursos para a criação de aplicações de
+página única sem exigir que o estudante manipule diretamente o HTML ou a API do
+navegador.
+O objetivo geral de projetar, implementar e verificar tecnicamente a biblioteca foi
+atendido no escopo estabelecido para o trabalho. A Tabela 4 retoma os quatro objetivos
+específicos e indica onde são apresentadas as evidências correspondentes.
+Tabela 4 – Atendimento aos objetivos específicos do trabalho
+Objetivo específico Situação Evidências na monografia
+Definir uma API para a
+construção e a composição de
+componentes de interface.
+Atingido Representação dos componentes, construção por
+new/configuração/donee composição de
+elementos na Subseção 5.3; utilização dos
+componentes nas aplicações da Subseção 5.8.
+Implementar o ciclo de
+aplicações simples e de
+aplicações com tarefas.
+Atingido Contratos deSimpleAppeAppna Subseção 5.2;
+processamento de mensagens na Subseção 5.5 e
+representação e composição de tarefas na
+Subseção 5.6.
+Integrar a SHOW ao Sgleam e
+ao SimpleCode e verificar a
+apresentação e o tratamento
+das interações por testes
+automatizados.
+Atingido Comunicação com o hospedeiro na Subseção 5.7;
+verificação automatizada do funcionamento no
+Capítulo 6.
+Desenvolver aplicações
+demonstrativas que utilizem os
+componentes e as duas
+interfaces de aplicação.
+Atingido Contador, grupos de opções, formulário e
+exemplos com tarefas na Subseção 5.8; aplicação
+do Campeonato Brasileiro e verificações
+correspondentes no Capítulo 6.
+Fonte: Elaboração própria.
+A definição da API resultou em um conjunto de componentes tipados que podem
+ser combinados em interfaces maiores por meio de linhas e colunas. A organização das
+aplicações em SimpleApp e App permitiu expressar, respectivamente, transformações locais
+do estado e transições que também descrevem tarefas. Em ambos os casos, as mensagens
+permanecem como a entrada da função de atualização, preservando a separação entre o
+comportamento da aplicação e os mecanismos de apresentação.
+A integração com o Sgleam e o SimpleCode conectou essa representação funcional
+à interface apresentada no navegador. Os testes automatizados descritos no Capítulo 6
+verificaram o encaminhamento dos eventos, as atualizações do modelo e a execução dos
+exemplos nos ambientes considerados. Nas aplicações que utilizam tarefas, as consultas e as
+operações de espera são representadas por dados, e os resultados utilizados na verificação
+68
+
+PÁGINA PDF 70
+são fornecidos por um interpretador controlado. Essa distinção delimita a evidência técnica
+apresentada para o processamento de tarefas.
+A avaliação com estudantes, apresentada na Subseção 6.3, indicou uma percepção
+predominantemente positiva da SHOW, especialmente quanto à clareza da visualização
+dos resultados e à sua utilidade nas atividades da disciplina. A facilidade de utiliza-
+ção dos componentes apresentou avaliações mais variadas, sugerindo oportunidades de
+aperfeiçoamento dos exemplos e do material de apoio. No contexto da aula realizada,
+esses resultados apontam o potencial da biblioteca como recurso de apoio à prática de
+programação funcional e à construção de interfaces gráficas.
+Por fim, sintetizando, a SHOW amplia as possibilidades de programação interativa
+no Sgleam ao permitir que atividades antes concentradas em imagens também utilizem
+campos, seleções e formulários, oferecendo novas possibilidades de atividades para os
+estudantes da disciplina de Programação Funcional da Universidade Estadual de Maringá.
+A separação model-view-update mantém as regras da aplicação em funções que podem
+ser examinadas e testadas independentemente da apresentação, e os testes automatizados
+verificaram o fluxo de eventos e a integração com o ambiente web nos cenários considerados,
+enquanto a execução de tarefas foi demonstrada com respostas simuladas.
+69
+
+PÁGINA PDF 71
+Referências
+ACHTEN, P. Teaching functional programming with soccer-fun. In:Proceedings of the
+2008 International Workshop on Functional and Declarative Programming in Education.
+Victoria: ACM, 2008. Citado na página 16.
+BARBOSA, M. A. L.Sgleam. 2026. GitHub repository. Disponível em: <https:
+//github.com/malbarbo/sgleam>. Acesso em: 30 abr. 2026. Citado 4 vezes nas páginas
+11, 14, 26 e 29.
+BARBOSA, M. A. L.SimpleCode. 2026. GitHub repository. Disponível em:
+<https://github.com/malbarbo/simplecode>. Acesso em: 28 out. 2026. Citado na página
+26.
+BREITNER, J.; SMITH, C. Lock-step simulation is child’s play (experience report).
+Proceedings of the ACM on Programming Languages, v. 1, n. ICFP, p. 1–15, 2017. Citado
+na página 29.
+CZAPLICKI, E.; CHONG, S. Asynchronous functional reactive programming for GUIs.
+In:Proceedings of the 34th ACM SIGPLAN Conference on Programming Language Design
+and Implementation. [S.l.: s.n.], 2013. p. 411–422. Citado na página 29.
+Elm.Commands and Subscriptions. 2026. Disponível em: <https://guide.elm-lang.org/
+effects/>. Acesso em: 18 out. 2026. Citado 2 vezes nas páginas 24 e 29.
+Elm.The Elm Architecture. 2026. Disponível em: <https://guide.elm-lang.org/
+architecture/>. Acesso em: 18 out. 2026. Citado 3 vezes nas páginas 11, 23 e 29.
+FELLEISEN, M. et al. A functional i/o system or, fun for freshman kids.ACM SIGPLAN
+Notices, v. 44, n. 9, p. 47–58, 2009. Citado 2 vezes nas páginas 16 e 29.
+FELLEISEN, M. et al.How to Design Programs: An Introduction to Programming and
+Computing. 2. ed. Cambridge, Massachusetts: The MIT Press, 2018. Disponível em:
+<https://htdp.org/>. Acesso em: 21 out. 2026. Citado 4 vezes nas páginas 12, 13, 15 e 53.
+GAVRILA, V.; BAJENARU, L.; DOBRE, C. Modern single page application architecture:
+A case study.Studies in Informatics and Control, v. 28, n. 2, 2019. Citado 2 vezes nas
+páginas 11 e 20.
+Gleam Team.Custom types. 2026. Disponível em: <https://tour.gleam.run/data-types/
+custom-types/>. Acesso em: 18 out. 2026. Citado na página 19.
+Gleam Team.Opaque types. 2026. Disponível em: <https://tour.gleam.run/
+advanced-features/opaque-types/>. Acesso em: 18 out. 2026. Citado na página 20.
+HUGHES, J. Why functional programming matters.The Computer Journal, v. 32, n. 2, p.
+98–107, 1989. Disponível em: <https://doi.org/10.1093/comjnl/32.2.98>. Acesso em: 27
+abr. 2026. Citado 2 vezes nas páginas 11 e 17.
+Lustre.Lustre: a framework for building web apps in Gleam. 2026. Disponível em:
+<https://lustre.hexdocs.pm/>. Acesso em: 28 out. 2026. Citado na página 30.
+70
+
+PÁGINA PDF 72
+Morphdom contributors.Morphdom: DOM diffing and patching. 2026. Disponível em:
+<https://github.com/patrick-steele-idem/morphdom>. Acesso em: 18 out. 2026. Citado
+na página 28.
+MOSELEY, B.; MARKS, P.Out of the Tar Pit. s.l.: s.n., 2006. Citado 2 vezes nas
+páginas 18 e 22.
+PEREIRA, R. L. S.Implementação de um ambiente de execução interativo para a
+linguagem de programação Gleam. Maringá: [s.n.], 2024. Trabalho de Conclusão de Curso.
+Citado na página 12.
+PILFOLD, L.Gleam programming language. 2026. Gleam.run. Disponível em:
+<https://gleam.run/>. Acesso em: 29 abr. 2026. Citado 2 vezes nas páginas 11 e 18.
+VOUTILAINEN, J.; MIKKONEN, T.; SYSTä, K. Synchronizing application state using
+virtual dom trees. In: CASTELEYN, S.; DOLOG, P.; PAUTASSO, C. (Ed.).Current
+Trends in Web Engineering. Cham: Springer International Publishing, 2016. p. 142–154.
+Citado na página 27.
+WOLSCHICK, L.Implementação de um gerador de código Wasm para a linguagem de
+programação Gleam. Maringá: [s.n.], 2024. Trabalho de Conclusão de Curso. Citado na
+página 12.
+71
+
+PÁGINA PDF 73
+APÊNDICE A – Código das aplicações de exemplo
+Este apêndice apresenta o código completo de duas aplicações de exemplo, extraído
+do ramo tcc do repositório <https://github.com/Mathayuz/sgleam> (commitacaa677).
+A Listagem A.1 contém o formulário de inscrição descrito no Capítulo 5, construído com
+a SimpleApp. A Listagem A.2 contém uma aplicação construída com aApp, que utiliza
+tarefas para realizar uma consulta HTTP e é executada com o interpretador simulado.
+1// Formulário local: todos os componentes, sem operações externas.
+2// No playground, carregue o arquivo e execute main().
+3importgleam/string
+4importsgleam/show/button
+5importsgleam/show/checkbox
+6importsgleam/show/element.{typeElement}
+7importsgleam/show/layout
+8importsgleam/show/link
+9importsgleam/show/picker
+10importsgleam/show/radio_group
+11importsgleam/show/simple_app
+12importsgleam/show/text
+13importsgleam/show/text_area
+14importsgleam/show/text_input
+15
+16typeModality {
+17InPerson
+18Remote
+19}
+20
+21typeModel {
+22Model(
+23name:String,
+24expectations:String,
+25materials: Bool,
+26modality: Modality,
+27workshop:String,
+28confirmed: Bool,
+29show_schedule: Bool,
+30)
+31}
+32
+33typeMsg {
+34NameChanged(String)
+35ExpectationsChanged(String)
+36MaterialsChanged(Bool)
+37ModalityChanged(Modality)
+72
+
+PÁGINA PDF 74
+38WorkshopChanged(String)
+39Confirm
+40Reset
+41ShowSchedule
+42}
+43
+44fninit() -> Model {
+45Model("", "", False, InPerson, "Introdução ao Gleam", False, False)
+46}
+47
+48fnupdate(model: Model, message: Msg) -> Model {
+49casemessage {
+50NameChanged(name) -> Model(..model, name:, confirmed: False)
+51ExpectationsChanged(expectations) ->
+52Model(..model, expectations:, confirmed: False)
+53MaterialsChanged(materials) -> Model(..model, materials:, confirmed: False)
+54ModalityChanged(modality) -> Model(..model, modality:, confirmed: False)
+55WorkshopChanged(workshop) -> Model(..model, workshop:, confirmed: False)
+56Confirm -> Model(..model, confirmed: string.trim(model.name) != "")
+57Reset -> init()
+58ShowSchedule -> Model(..model, show_schedule: !model.show_schedule)
+59}
+60}
+61
+62fnlabel(value:String) -> Element(Msg) {
+63text.new(value) |> text.done
+64}
+65
+66fnmodality_name(modality: Modality) ->String{
+67casemodality {
+68InPerson -> "Presencial"
+69Remote -> "Remota"
+70}
+71}
+72
+73fnview(model: Model) -> Element(Msg) {
+74layout.column([
+75label("SHOW –- Inscrição em uma oficina"),
+76label("Preencha os dados e confirme para visualizar sua inscrição."),
+77label("Nome:"),
+78text_input.new(model.name)
+79|> text_input.placeholder("Seu nome")
+80|> text_input.on_input(NameChanged)
+81|> text_input.done,
+82label("Oficina:"),
+83picker.new([
+84picker.choice("Introdução ao Gleam", "Introdução ao Gleam"),
+73
+
+PÁGINA PDF 75
+85picker.choice("Interfaces com SHOW", "Interfaces com SHOW"),
+86picker.choice("Modelando mensagens", "Modelando mensagens"),
+87])
+88|> picker.selected(model.workshop)
+89|> picker.on_select(WorkshopChanged)
+90|> picker.done,
+91radio_group.new()
+92|> radio_group.label("Modalidade")
+93|> radio_group.select(model.modality)
+94|> radio_group.option(InPerson, "Presencial")
+95|> radio_group.option(Remote, "Remota")
+96|> radio_group.on_select(ModalityChanged)
+97|> radio_group.done,
+98label("O que você espera aprender?"),
+99text_area.new(model.expectations)
+100|> text_area.placeholder("Conte suas expectativas...")
+101|> text_area.rows(3)
+102|> text_area.on_input(ExpectationsChanged)
+103|> text_area.done,
+104layout.row([
+105checkbox.new(model.materials)
+106|> checkbox.on_change(MaterialsChanged)
+107|> checkbox.done,
+108label("Quero receber material complementar"),
+109])
+110|> layout.done,
+111link.new("Ver programação das oficinas", "#programacao")
+112|> link.on_press(ShowSchedule)
+113|> link.done,
+114casemodel.show_schedule {
+115True ->
+116label(
+117"Programação ilustrativa: Gleam às 9h; SHOW às 11h; mensagens às 14h.",
+118)
+119False -> label("")
+120},
+121layout.row([
+122button.new("Confirmar inscrição")
+123|> button.enabled(string.trim(model.name) != "")
+124|> button.on_press(Confirm)
+125|> button.done,
+126button.new("Limpar") |> button.on_press(Reset) |> button.done,
+127])
+128|> layout.done,
+129casemodel.confirmed {
+130False ->
+131label(
+74
+
+PÁGINA PDF 76
+132"A confirmação será exibida aqui. Informe seu nome para continuar.",
+133)
+134True ->
+135layout.column([
+136label("Inscrição confirmada nesta demonstração"),
+137label("Participante: " <> string.trim(model.name)),
+138label("Oficina: " <> model.workshop),
+139label("Modalidade: " <> modality_name(model.modality)),
+140label("Expectativas: " <> model.expectations),
+141label(casemodel.materials {
+142True -> "Material complementar: sim"
+143False -> "Material complementar: não"
+144}),
+145label(
+146"Os dados ficam apenas na aplicação; não são enviados nem salvos.",
+147),
+148])
+149|> layout.done
+150},
+151])
+152|> layout.done
+153}
+154
+155pub fnmain() {
+156simple_app.create(init, view, update) |> simple_app.run
+157}
+Listagem A.1 – Formulário de inscrição (examples/simple_workshop.gleam).
+1// Consulta simulada por respostas predefinidas, sem rede.
+2importgleam/int
+3importgleam/string
+4importsgleam/task.{typeTask}
+5importsgleam/task/fake
+6importsgleam/show/app
+7importsgleam/show/button
+8importsgleam/show/element.{typeElement}
+9importsgleam/show/layout
+10importsgleam/show/text
+11importsgleam/show/text_input
+12
+13typeModel {
+14Model(url:String, preview:String, status:String)
+15}
+16
+17typeMsg {
+18ChangeUrl(String)
+19Fetch
+75
+
+PÁGINA PDF 77
+20SimulationError(String)
+21GotResponse(Result(String, task.HttpError))
+22}
+23
+24fninit() -> #(Model, Task(Msg)) {
+25#(
+26Model("https://malbarbo.pro.br", "", "Carregando..."),
+27fetch("https://malbarbo.pro.br"),
+28)
+29}
+30
+31fnfetch(url:String) -> Task(Msg) {
+32useresponse <- task.get(url)
+33task.done(GotResponse(response))
+34}
+35
+36fnupdate(model: Model, message: Msg) -> #(Model, Task(Msg)) {
+37casemessage {
+38ChangeUrl(url) -> #(Model(url, "", "URL alterada."), task.none())
+39Fetch -> #(Model(..model, status: "Carregando..."), fetch(model.url))
+40SimulationError(reason) -> #(Model(..model, status: reason), task.none())
+41GotResponse(Ok(body)) -> #(
+42Model(
+43..model,
+44preview: string.slice(body, 0, 500),
+45status: "Resposta simulada. Exibindo até 500 caracteres.",
+46),
+47task.none(),
+48)
+49GotResponse(Error(reason)) -> #(
+50Model(..model, preview: "", status: "Erro: " <> error_text(reason)),
+51task.none(),
+52)
+53}
+54}
+55
+56fnerror_text(error: task.HttpError) ->String{
+57caseerror {
+58task.BadUrl(url) -> "URL inválida: " <> url
+59task.Timeout -> "Tempo de espera esgotado"
+60task.NetworkError -> "Falha de rede simulada"
+61task.BadStatus(status) -> "Status HTTP: " <> int.to_string(status)
+62}
+63}
+64
+65fnview(model: Model) -> Element(Msg) {
+66layout.column([
+76
+
+PÁGINA PDF 78
+67text.new("Consulta HTTP") |> text.done,
+68text_input.new(model.url)
+69|> text_input.placeholder("https://exemplo.com")
+70|> text_input.on_input(ChangeUrl)
+71|> text_input.done,
+72button.new("Consultar") |> button.on_press(Fetch) |> button.done,
+73text.new(model.status) |> text.done,
+74// O conteúdo remoto é mostrado como texto, não como HTML executável.
+75text.new(model.preview) |> text.done,
+76])
+77|> layout.done
+78}
+79
+80pub fnmain() {
+81app.create(init, view, update)
+82|> app.run_with(fn(program) {
+83letreport =
+84fake.run_messages(program, [
+85fake.GetResponse(
+86"https://malbarbo.pro.br",
+87Ok("Conteúdo predefinido do fake."),
+88),
+89fake.GetResponse("https://erro.exemplo",Error(task.NetworkError)),
+90])
+91casereport.result {
+92Ok(messages) -> messages
+93Error(fake.UnexpectedRequest(fake.Get(url))) -> [
+94SimulationError("URL desconhecida no fake: " <> url),
+95]
+96Error(_) -> [SimulationError("Pedido desconhecido no fake.")]
+97}
+98})
+99}
+Listagem A.2 – Consulta HTTP com tarefas (examples/app_http.gleam).
+77

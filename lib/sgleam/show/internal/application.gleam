@@ -4,7 +4,7 @@ import gleam/result
 
 import sgleam/system
 import sgleam/task.{type Task}
-import sgleam/task/fake
+import sgleam/task/web
 import sgleam/show/element.{type Element}
 import sgleam/show/event.{type Handler}
 import sgleam/show/internal/incoming
@@ -60,7 +60,7 @@ pub fn stop_when(
 
 pub fn run(app: App(model, msg)) -> Nil {
   case app.mode {
-    EachUpdate -> run_with(app, fake.demo_messages)
+    EachUpdate -> run_with(app, web.messages)
     BatchEvents -> run_with(app, fn(_) { [] })
   }
 }

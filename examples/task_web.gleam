@@ -1,4 +1,5 @@
-// Descrição web: GET -> POST -> wake_up. O ambiente padrão usa apenas o fake.
+// Descrição web: GET -> POST -> wake_up. O host do navegador executa as operações.
+// URLs ilustrativas: substitua por endpoints HTTP com CORS apropriado.
 import sgleam/task.{type Task}
 
 pub fn main() -> Task(Int) {

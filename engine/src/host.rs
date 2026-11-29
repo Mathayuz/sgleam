@@ -47,7 +47,7 @@ mod target;
 #[path = "host/native.rs"]
 mod target;
 #[cfg(target_arch = "wasm32")]
-pub use target::{draw_view, next_event, wait_event};
+pub use target::{draw_view, http_request, next_event, wait_event};
 
 /// `system.now_ms` gives milliseconds since the epoch, and `world` times its
 /// ticks by it.

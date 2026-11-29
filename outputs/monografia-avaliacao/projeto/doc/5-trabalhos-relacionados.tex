@@ -1,0 +1,37 @@
+\label{cap:relacionados}
+A organização de programas interativos em torno de estado, atualização e apresentação aparece tanto em ambientes de ensino quanto em bibliotecas de desenvolvimento web. A Tabela~\ref{tab:relacionados} compara as alternativas mais próximas da proposta da SHOW, considerando a linguagem, o público, o tipo de interface, o suporte a efeitos e a integração com o SimpleCode.
+
+\begin{table}[H]
+\centering
+\caption{Comparação entre a SHOW e trabalhos relacionados}
+\label{tab:relacionados}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.3cm} >{\raggedright\arraybackslash}p{1.8cm} >{\raggedright\arraybackslash}p{2.5cm} >{\raggedright\arraybackslash}p{2.8cm} >{\raggedright\arraybackslash}p{3cm} >{\raggedright\arraybackslash}p{1.6cm}}
+\hline
+\textbf{Trabalho} & \textbf{Linguagem} & \textbf{Público} & \textbf{Interface} & \textbf{Efeitos e operações externas} & \textbf{No SimpleCode} \\
+\hline
+\textit{big-bang} (HtDP) & Racket & ensino & imagens; eventos de relógio, teclado e mouse & comunicação em rede com recursos complementares de \texttt{universe} & não \\
+CodeWorld & Haskell & ensino & imagens e simulações interativas & interação e jogos em rede & não \\
+\texttt{sgleam/world} & Gleam & ensino & imagens; relógio e teclado & não oferece tarefas HTTP ou temporizadores gerais & sim \\
+Elm & Elm & desenvolvimento web & elementos HTML e eventos & comandos e inscrições & não \\
+Lustre & Gleam & desenvolvimento web & elementos HTML e eventos & \texttt{Effect}; HTTP por pacotes como \texttt{rsvp} & não \\
+SHOW & Gleam & ensino & componentes predefinidos de interface & descrição de tarefas \texttt{Get}, \texttt{Post} e \texttt{WakeUp} & sim \\
+\hline
+\end{tabular}
+\fonte{Elaboração própria.}
+\end{table}
+
+O \textit{big-bang}, utilizado no contexto de \textit{How to Design Programs}, organiza o programa a partir de um estado inicial, funções que o atualizam ao receber eventos e uma função que o apresenta como imagem. É direcionado ao ensino e favorece a construção de jogos e animações; a biblioteca \texttt{universe} complementa essa abordagem com mecanismos de comunicação entre programas \cite{felleisen2009}.
+
+O CodeWorld utiliza Haskell para ensinar programação por meio de desenhos e simulações. No artigo de \citeonline{breitner2017lockstep}, \texttt{interactionOf} recebe um estado inicial, funções para avançar o tempo e tratar eventos, e uma função que converte o estado em imagem. A proposta se dirige ao ensino e também contempla interações e jogos em rede, mantendo as representações visuais centradas em desenhos.
+
+O módulo \texttt{sgleam/world} aplica uma organização semelhante no Sgleam: o programa mantém um estado, transforma-o em resposta a eventos de relógio e teclado e o representa visualmente como imagem. É adequado às atividades educacionais já oferecidas pelo ambiente, mas não disponibiliza os componentes de formulário e os mecanismos de tarefas descritos neste trabalho \cite{malbarbo2026sgleam}.
+
+O Elm adota a arquitetura Model-View-Update com mensagens e uma descrição declarativa da apresentação em HTML. Seu ambiente de execução coordena a renderização e os eventos do navegador, enquanto comandos e inscrições permitem descrever operações externas, como solicitações HTTP. Trata-se de uma linguagem e um ecossistema voltados à construção de aplicações web \cite{czaplicki2013elm,elmarchitecture2026,elmeffects2026}.
+
+O Lustre oferece uma organização semelhante em Gleam, com funções de inicialização, atualização e visualização, componentes HTML e efeitos representados por \texttt{Effect}. Seu início como SPA por \texttt{start} depende do navegador e de um elemento DOM no qual a aplicação será montada; operações HTTP podem ser incorporadas por pacotes externos, como \texttt{rsvp} \cite{lustre2026}.
+
+Embora Elm e Lustre sejam referências para a organização de aplicações, não foram adotados diretamente. Ambos apresentam uma API voltada a elementos, atributos e eventos HTML; além disso, o modo cliente do Lustre depende do DOM, enquanto o Sgleam executa o código do estudante em um \textit{worker} sem acesso direto a esse recurso. A SHOW opta por integrar-se ao SimpleCode e disponibilizar componentes associados a conceitos da disciplina, sem exigir que os estudantes manipulem HTML, CSS ou APIs do navegador.
+
+Por isso, a SHOW utiliza um conjunto fechado de componentes de texto, entrada, seleção e organização, com tarefas descritas como dados e um hospedeiro responsável pela apresentação. Esse recorte não inclui hospedagem de aplicações, banco de dados, roteamento ou a generalidade de estilos e elementos de bibliotecas web de propósito geral. Essas delimitações são retomadas no Capítulo~\ref{cap:analise}, juntamente com as possibilidades de extensão da solução.

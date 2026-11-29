@@ -95,6 +95,9 @@ async function loadWasm(
     check_interrupt: (): number => 0,
     sleep: (_ms: bigint): void => {},
     draw_svg: (): void => {},
+    draw_view: (): void => {},
+    next_event: (): number => 0,
+    wait_event: (): number => -1,
     get_key_event: (): number => 3, // EVENT_NONE
     text_metrics: (
       _text: number,
@@ -109,6 +112,10 @@ async function loadWasm(
       }
     },
     load_bitmap_fetch: (): number => 0,
+    // This CLI wrapper is not a browser HTTP host.
+    http_request: (): number => -3,
+    http_response_len: (): number => 0,
+    http_response_read: (): number => 0,
     load_bitmap_width: (): number => 0,
     load_bitmap_height: (): number => 0,
     load_bitmap_data: (): number => 0,

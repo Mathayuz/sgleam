@@ -1,4 +1,4 @@
-# Task: efeitos web descritivos e executor de demonstração
+# Task: efeitos web, executor real e testes com fake
 
 ## Escopo
 
@@ -6,11 +6,9 @@ A biblioteca descreve GET, POST e um despertar após um intervalo (`wake_up`).
 O programa permanece funcional: init/update/view e as continuações calculam
 valores e descrevem pedidos. O ambiente interpreta esses pedidos.
 
-**Somente o executor fake está implementado.** Não há requisições reais,
-temporizador real, agendador assíncrono ou renderizador desktop. O foco da UI é
-web. As funções `task.write_file` e `task.println` foram removidas, junto com
-seus construtores e respostas no fake. Isso não remove APIs de console da
-linguagem nem a apresentação de resultados pelo ambiente.
+O executor `sgleam/task/web` realiza GET, POST e espera no host web do SimpleCode. `app.run` e um main que retorna Task usam esse executor. O fake permanece separado e explícito para testes determinísticos. O CLI nativo não tem transporte HTTP: nesse host, um pedido web recebe NetworkError. Não há renderizador desktop.
+
+A integração usa XMLHttpRequest síncrono no worker do playground, com limite de 10 segundos por requisição. A página continua responsiva, mas o programa processa efeitos e mensagens sequencialmente: eventos de edição aguardam o término do pedido, e Stop pode aguardar o fim ou timeout da requisição. Não há agendador concorrente.
 
 O fake não acessa rede, disco ou relógio. Ele recebe respostas predefinidas e
 produz resultado e histórico. A renderização HTML e a leitura de eventos da UI
@@ -44,7 +42,7 @@ separada de erros. Uma resposta 404/500 não rejeita automaticamente a Promise:
 o código precisa examinar `response.ok` ou `response.status`.
 
 Nossa API escolhe expor esses status como `BadStatus`, seguindo a conveniência
-do Elm. Um futuro executor web precisará fazer essa conversão explicitamente.
+do Elm. O executor web faz essa conversão explicitamente.
 Erros de rede e restrições como CORS nem sempre podem ser distinguidos pelo
 código do navegador; não prometemos variantes detalhadas de DNS, TLS ou CORS.
 
@@ -58,8 +56,7 @@ requisições, independentemente de GET ou POST.
 transforma status 4xx/5xx em erros. Isso não é idêntico à regra escolhida aqui,
 que só aceita 2xx no resultado final, como expectString do Elm.
 
-Não adicionamos reqwest ao projeto: o escopo solicitado é web e fake. A pesquisa
-orienta o contrato público, não representa a implementação de um cliente real.
+O transporte real usa a API HTTP do navegador no host do SimpleCode; não adiciona reqwest nem uma implementação HTTP nativa.
 
 ## API pública
 
@@ -239,7 +236,7 @@ app.create(init, view, update)
 |> app.run_with(fn(program) { fake.messages(program, responses) })
 ```
 
-`app.run` usa demo_messages. Para outros pedidos, forneça fixtures explícitas.
+`app.run` usa `web.messages`, com requisições reais no playground integrado. Para simular, use `app.run_with` e fixtures explícitas.
 Os exemplos HTTP/notas convertem falhas do fake em mensagens SimulationError;
 essas mensagens passam por update, sem o executor modificar o modelo.
 
@@ -255,7 +252,7 @@ em andamento. A view final permanece, sem fechar aba ou processo.
 ## Execução e migração
 
 `main() -> Task(Int)` continua sendo reconhecido pelo ambiente sgleam e
-interpretado com demo_value. O inteiro não é convertido em exit status.
+interpretado com `web.value`. O inteiro não é convertido em exit status.
 `smain()` pode devolver Report ou uma lista de verificações ao ambiente.
 O fake é Gleam puro e funciona na execução nativa e WASM; a interface interativa
 é web. Não existe integração desktop de controles nativos.
@@ -282,13 +279,18 @@ com comparação exata, wake-up conhecido/desconhecido, normalização de interv
 composição, ausência de mensagens, repetibilidade, parada e fluxo MVU. Os testes
 de worker do SimpleCode verificam as views e interações usando o WASM real.
 
+## Executor web real
+
+Arquivo: [web.gleam](../../lib/sgleam/task/web.gleam). `web.messages` interpreta None como nenhuma mensagem e Done como uma mensagem; GET/POST executam o pedido pelo host e entregam seu Result à continuação; WakeUp espera no host antes de continuar. `web.value` exige um valor final e é usado pelo main que retorna Task.
+
+O transporte do SimpleCode resolve URLs relativas à página do playground, incluindo instalações em subdiretórios e workers empacotados como Blob. Por exemplo, `emails-existentes.txt` procura o TXT ao lado de `sgleam.html`. As regras normais de CORS e conteúdo misto continuam valendo. Para evitar CORS na oficina, sirva o TXT junto à página. Não há proxy. Só HTTP/HTTPS são aceitos; URLs inválidas, outros esquemas ou credenciais embutidas resultam em BadUrl.
+
+Respostas finais 200–299 produzem Ok(texto), inclusive 204 com texto vazio. Outros códigos produzem BadStatus(status). Timeout produz Timeout. Falhas de rede, CORS ou acesso bloqueado produzem NetworkError; o navegador não permite separar todas essas causas. Redirecionamentos seguem as regras do navegador. POST distingue EmptyBody de StringBody e usa o Content-Type fornecido. O transporte não opta por credenciais entre origens.
+
+A fronteira WASM adiciona `env.http_request` e duas funções para ler o corpo UTF-8 armazenado. A operação HTTP acontece uma única vez; ampliar/copiar o buffer de resposta não reenvia um POST. O host deve ser publicado junto ao WASM atualizado: um host antigo não implementa esses imports. Os wrappers Deno de testes sem navegador devolvem NetworkError.
+
 ## Pureza e limites
 
-Task/fake não usam FFI nem importam I/O. Suas continuações devem ser puras.
-Gleam não impede que um usuário chame uma função impura dentro da continuação:
-a separação é arquitetural, não um sistema de efeitos verificado pelo compilador.
-Compare relatórios, não Tasks estruturalmente, pois Tasks contêm funções.
+`sgleam/task` e `task/fake` permanecem puros. O módulo `task/web` é o interpretador que faz I/O por FFI. As continuações e init/update/view devem calcular descrições, sem chamar o interpretador diretamente. Gleam não impede todo uso de funções impuras; essa separação é uma disciplina do projeto.
 
-Um executor real web futuro precisará agendar HTTP e temporizadores sem bloquear
-interações, mapear falhas para HttpError e respeitar o encerramento da aplicação.
-Esse executor não faz parte desta etapa, por decisão explícita de manter o fake.
+`app.run_with` continua aceitando interpretadores de teste. O fake não muda por haver uma implementação real: seus relatórios continuam úteis para verificar pedidos sem depender de internet. Os testes de integração cobrem a conversão de erros, composição, POST, espera e a ordem renderizar/pedir/receber/atualizar. A integração no navegador também precisa ser ensaiada na versão publicada antes da aula.

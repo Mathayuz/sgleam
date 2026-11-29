@@ -1,0 +1,28 @@
+\begin{tikzpicture}[
+  node distance=0.85cm and 0.55cm,
+  etapa/.style={fluxo,text width=3.65cm,minimum height=1.25cm,font=\scriptsize,inner sep=5pt}
+]
+\node[etapa] (registro) {\textbf{1. Registro na renderização}\\[3pt]
+  Dicionário: identificador \texttt{7}\\
+  $\mapsto$ \texttt{FromString(NomeAlterado)}};
+\node[etapa,right=of registro] (html) {\textbf{2. Referência no HTML}\\[3pt]
+  Campo de nome com\\
+  \texttt{data-sgleam-input="7"}};
+\node[etapa,right=of html] (usuario) {\textbf{3. Interação do usuário}\\[3pt]
+  O usuário digita\\
+  \texttt{"Ana"} no campo};
+\node[etapa,below=of usuario] (evento) {\textbf{4. Recebimento do evento}\\[3pt]
+  Identificador \texttt{7} e\\
+  \texttt{StringValue("Ana")}};
+\node[etapa,left=of evento] (apply) {\textbf{5. Localização e aplicação no worker}\\[3pt]
+  Recupera o tratador \texttt{7};\\
+  \texttt{apply} combina tratador e evento};
+\node[etapa,left=of apply] (mensagem) {\textbf{6. Mensagem produzida}\\[3pt]
+  \texttt{NomeAlterado("Ana")}\\
+  encaminhada a \texttt{update}};
+\draw[seta] (registro) -- (html);
+\draw[seta] (html) -- (usuario);
+\draw[seta] (usuario) -- (evento);
+\draw[seta] (evento) -- (apply);
+\draw[seta] (apply) -- (mensagem);
+\end{tikzpicture}

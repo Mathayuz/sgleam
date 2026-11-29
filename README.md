@@ -120,17 +120,17 @@ The module performs no I/O; file writes and printing are no longer task effects.
 
 The separate `sgleam/task/fake` interpreter answers exact requests from predefined
 fixtures and returns an ordered history. It never sends HTTP or waits real time.
-A `main` returning `Task(Int)` uses the fixed [web demo](examples/task_web.gleam)
-fixtures. [task_fake](examples/task_fake.gleam) checks the simulation contracts.
+A `main` returning `Task(Int)` uses the real `sgleam/task/web` interpreter.
+In the integrated SimpleCode browser host, GET/POST use HTTP and wake_up waits;
+native CLI hosts without HTTP return NetworkError. [task_fake](examples/task_fake.gleam)
+checks the simulation contracts without network access.
 
-`sgleam/show/simple_app` uses direct model updates. `sgleam/show/app` uses
-`#(model, Task(msg))`: the model is rendered before interpretation, and returned
-messages pass through update. `task.none()` produces no message. `app.run_with`
-accepts a synchronous interpreter returning `List(msg)`.
-
-The UI scope is web; there is no native desktop renderer or real task executor.
-See [the examples](examples/) and
-[the implementation guide (Portuguese)](docs/pt-br/tasks.md).
+`sgleam/show/app` uses Model, Msg, init/update returning a model and a Task,
+and a view describing the interface. `app.run` executes real web tasks;
+`app.run_with` accepts an explicit interpreter such as the fake for tests.
+The browser host runs requests sequentially in its worker with a 10-second timeout.
+The UI scope is web; there is no native desktop renderer.
+See [the implementation guide (Portuguese)](docs/pt-br/tasks.md).
 
 ## Documentation
 

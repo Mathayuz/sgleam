@@ -139,6 +139,12 @@ function makeEnv(
       }
     },
     load_bitmap_fetch: (): number => 0,
+    draw_view: (): void => {},
+    next_event: (): number => 0,
+    wait_event: (): number => -1,
+    http_request: (): number => -3,
+    http_response_len: (): number => 0,
+    http_response_read: (): number => 0,
     load_bitmap_width: (): number => 0,
     load_bitmap_height: (): number => 0,
     load_bitmap_data: (): number => 0,

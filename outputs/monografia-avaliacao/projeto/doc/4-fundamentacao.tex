@@ -1,0 +1,122 @@
+Este capítulo apresenta os fundamentos que orientam a proposta educativa do trabalho. São discutidos o ensino de programação, o papel das ferramentas educacionais e os recursos de programação funcional utilizados na SHOW, com ênfase na modelagem de dados em Gleam. Os exemplos de código têm finalidade didática e são independentes entre si. A arquitetura de execução do Sgleam é apresentada no Capítulo~\ref{cap:interfaces}, junto à integração com o navegador.
+
+\subsection{Ensino de programação e ferramentas educacionais}
+
+O ensino de programação envolve a compreensão da sintaxe de uma linguagem, mas também a capacidade de analisar problemas, representar informações e organizar soluções. Aprender a escrever uma expressão ou utilizar uma estrutura da linguagem não implica, por si só, compreender como essas construções podem ser combinadas para resolver um problema. Por esse motivo, o processo de elaboração do programa constitui uma parte importante da formação do estudante.
+
+Em \textit{How to Design Programs}, \citeonline{felleisen2018htdp} apresentam uma abordagem baseada no projeto sistemático de programas. A proposta orienta a análise dos dados envolvidos, a definição da finalidade das funções, a elaboração de exemplos e a construção gradual da solução. As etapas intermediárias tornam explícitas decisões que poderiam permanecer implícitas em uma apresentação centrada apenas no código final. Nessa abordagem, a representação dos dados participa da organização do programa. Ao identificar quais informações uma função recebe e produz, o estudante estabelece parte de seu contrato antes de escrever a implementação. A construção de exemplos permite relacionar esse contrato a situações concretas, enquanto a decomposição do problema orienta a definição de funções menores.
+
+Ferramentas educacionais podem apoiar esse processo ao permitir que o estudante execute expressões, observe resultados e modifique suas soluções. O retorno da execução oferece elementos para comparar o comportamento observado com o comportamento esperado. Entretanto, a presença de uma ferramenta interativa não substitui a organização das atividades nem a explicação dos conceitos envolvidos.
+
+No ensino de programação funcional, programas gráficos e interativos oferecem contextos para trabalhar funções, dados e transformações. \citeonline{achten2008soccerfun} apresenta o ambiente Soccer-Fun como uma proposta de ensino baseada em um domínio de simulação de futebol. Já \citeonline{felleisen2009} discute uma organização funcional de entrada e saída voltada à construção de programas interativos por estudantes. Esses trabalhos apresentam possibilidades de articular conceitos funcionais com atividades cujo resultado pode ser observado durante a execução.
+
+O interesse educativo de uma interface não se limita, portanto, à sua aparência. Um formulário pode servir para discutir tipos compostos; um contador pode representar transformações de estado; e um conjunto de opções pode motivar o uso de tipos algébricos. A interação fornece uma situação concreta para examinar quais dados o programa utiliza e como suas funções respondem aos acontecimentos. A introdução gradual de recursos também é relevante. Uma atividade pode começar com dados simples e poucas operações, incorporando posteriormente novas formas de entrada, estruturas de dados e comportamentos. O apoio visual deve acompanhar essa progressão, permitindo relacionar as alterações no programa às alterações percebidas na aplicação.
+
+Nesse contexto, recursos visuais e interativos oferecem
+possibilidades de relacionar conceitos de programação ao
+comportamento observável dos programas. Essa perspectiva orienta o presente
+trabalho, que busca oferecer situações práticas para explorar
+a representação de dados, a composição de funções e as
+transformações de estado.
+
+\subsection{Fundamentos de programação funcional}
+
+A programação funcional organiza programas por meio da definição e da aplicação de funções. As expressões produzem valores, e soluções maiores podem ser construídas pela combinação de transformações menores. Embora linguagens funcionais possam oferecer diferentes recursos e mecanismos de execução, funções, composição e transformação de dados constituem referências centrais desse paradigma.
+
+Uma função pura produz um resultado determinado por seus argumentos e não realiza efeitos colaterais observáveis. Isso permite analisar sua transformação sem depender, por exemplo, do conteúdo de um arquivo, do relógio ou de uma alteração externa na interface. Uma função que recebe dois números e retorna sua soma é um exemplo simples: o resultado pode ser compreendido a partir dos valores recebidos.
+
+A pureza não significa que todo programa possa dispensar interação com o ambiente. Aplicações precisam receber entradas, apresentar resultados e, em alguns casos, acessar serviços externos. A questão é distinguir essas operações das funções que calculam valores.
+
+Outro conceito importante é a imutabilidade. Um valor imutável não é alterado depois de construído. Quando o programa precisa representar uma mudança, produz um novo valor com as informações correspondentes. Em uma aplicação de contador, por exemplo, o estado atual pode ser representado pelo inteiro \texttt{2}, enquanto uma atualização produz o inteiro \texttt{3} para representar o próximo estado. A imutabilidade não elimina o estado da aplicação. Ela modifica a forma de representar sua evolução. Em vez de distribuir alterações sobre um mesmo conjunto de dados, o programa pode explicitar uma transformação que recebe o estado atual e produz o seguinte. A coordenação dessas transformações pertence ao ciclo de execução da aplicação.
+
+As funções também podem ser manipuladas como valores. Uma função de alta ordem recebe outra função como argumento ou retorna uma função como resultado. Esse recurso permite separar uma estrutura de processamento do comportamento aplicado em cada situação. A Listagem~\ref{lst:funcao-alta-ordem} apresenta um exemplo em Gleam.
+
+\begin{lstlisting}[language=Gleam,
+caption={Recebimento de uma função como argumento.},
+label={lst:funcao-alta-ordem}]
+fn transformar(
+  valor: Int,
+  operacao: fn(Int) -> Int,
+) -> Int {
+  operacao(valor)
+}
+
+fn incrementar(valor: Int) -> Int {
+  valor + 1
+}
+
+pub fn exemplo() -> Int {
+  transformar(2, incrementar)
+}
+\end{lstlisting}
+
+A função \texttt{transformar} recebe um inteiro e uma operação do tipo \texttt{fn(Int) -> Int}. Esse tipo indica que a operação recebe um inteiro e produz outro inteiro. No exemplo, \texttt{incrementar} é passada como argumento, e sua aplicação ao valor \texttt{2} produz \texttt{3}. A chamada utiliza o nome da função como valor, sem executá-la antecipadamente.
+
+Esse mecanismo também pode ser empregado em aplicações interativas. Um componente pode receber uma função que transforma o texto digitado em uma mensagem. O texto ainda não é conhecido quando o componente é descrito, mas o comportamento que será aplicado a ele pode ser definido previamente.
+
+A composição permite utilizar o resultado de uma função como entrada para outra. \citeonline{hughes1989whyfunctional} discute a importância das funções de alta ordem para a modularidade, mostrando como mecanismos de combinação permitem construir programas a partir de partes menores. Essa organização favorece a definição de operações com responsabilidades específicas.
+
+Em Gleam, o operador \texttt{|>} oferece uma forma de escrever chamadas encadeadas. A Listagem~\ref{lst:composicao-funcoes} apresenta duas transformações aplicadas sucessivamente.
+
+\begin{lstlisting}[language=Gleam,
+caption={Encadeamento de transformações em Gleam.},
+label={lst:composicao-funcoes}]
+fn incrementar(valor: Int) -> Int {
+  valor + 1
+}
+
+fn dobrar(valor: Int) -> Int {
+  valor * 2
+}
+
+pub fn exemplo() -> Int {
+  2
+  |> incrementar
+  |> dobrar
+}
+\end{lstlisting}
+
+O valor \texttt{2} é encaminhado para \texttt{incrementar}, que produz \texttt{3}, e depois para \texttt{dobrar}, resultando em \texttt{6}. O encadeamento equivale a \texttt{dobrar(incrementar(2))}, mas explicita a ordem das transformações sem modificar o valor original. O mesmo operador é utilizado na SHOW para construir componentes: uma expressão começa com \texttt{button.new}, passa por funções de configuração, como \texttt{button.on\_press}, e termina em \texttt{button.done}. Esse padrão é retomado na Subseção~\ref{subsec:componentes-show}.
+
+Pureza, imutabilidade, funções de alta ordem e composição oferecem recursos para organizar transformações e explicitar dependências. A discussão de \citeonline{moseley2006tarpit} sobre complexidade destaca os problemas associados ao gerenciamento de estado e de controle nos sistemas. No contexto de interfaces, esses conceitos ajudam a formular a separação entre os dados da aplicação, suas regras de transformação e as operações necessárias para apresentá-los.
+
+\subsection{Sistema de tipos e modelagem de dados em Gleam}
+
+Gleam é uma linguagem funcional, estaticamente tipada e compilada, cujo projeto enfatiza segurança de tipos e simplicidade \cite{pilfold2026gleamrun}. Seu sistema de tipos permite expressar relações entre os valores utilizados pelo programa e verificar a compatibilidade dessas relações durante a compilação.
+
+A tipagem estática não garante, sozinha, que um programa resolva corretamente o problema proposto. Uma função pode utilizar tipos compatíveis e ainda implementar uma regra inadequada. Seu papel é restringir determinadas combinações de valores e operações, tornando inconsistências de tipos detectáveis antes da execução.
+
+Além dos tipos básicos, Gleam permite definir tipos próprios com diferentes construtores \cite{gleamcustom2026}. Esses tipos podem representar estruturas compostas ou alternativas reconhecidas pelo programa. Um construtor pode não possuir dados associados, como uma ação de reinicialização, ou transportar valores, como o texto recebido de um campo de entrada.
+
+O casamento de padrões permite distinguir essas alternativas e acessar os dados que elas carregam. A Listagem~\ref{lst:fundamentos-contador} apresenta um tipo de mensagens e uma função que utiliza uma expressão \texttt{case} para determinar o próximo valor de um contador.
+
+\begin{lstlisting}[language=Gleam,
+caption={Representação de mensagens e atualização de um contador.},
+label={lst:fundamentos-contador}]
+type Mensagem {
+  Incrementar
+  Zerar
+}
+
+fn atualizar(
+  contador: Int,
+  mensagem: Mensagem,
+) -> Int {
+  case mensagem {
+    Incrementar -> contador + 1
+    Zerar -> 0
+  }
+}
+\end{lstlisting}
+
+O tipo \texttt{Mensagem} define dois acontecimentos reconhecidos pelo exemplo. A função \texttt{atualizar} recebe o estado atual e uma dessas mensagens. O casamento de padrões associa cada alternativa à transformação correspondente: incrementar o contador ou produzir zero.
+
+O valor recebido em \texttt{contador} não é modificado. A função retorna o valor que representará o próximo estado. O exemplo reúne, portanto, modelagem de acontecimentos, casamento de padrões e atualização imutável. Em aplicações maiores, o modelo pode ser um tipo composto, e as mensagens podem carregar os dados necessários para cada transformação.
+
+Os parâmetros de tipos permitem definir estruturas reutilizáveis sem fixar todos os tipos envolvidos. Uma estrutura parametrizada por \texttt{a} pode representar diferentes conteúdos, preservando uma mesma organização. Em uma biblioteca de interfaces, esse mecanismo permite relacionar os componentes ao tipo de mensagem escolhido por cada aplicação.
+
+Os tipos \texttt{Option(a)} e \texttt{Result(a, e)} representam situações frequentes na modelagem. O primeiro distingue a presença e a ausência de um valor. O segundo distingue um resultado bem-sucedido de uma falha, permitindo utilizar tipos diferentes para o conteúdo de cada alternativa. Essas estruturas tornam explícitas possibilidades que precisam ser consideradas pelo programa. Por exemplo, uma seleção pode estar inicialmente vazia, e uma operação de interpretação de dados pode falhar. Quando essas situações são representadas nos tipos, as funções que as utilizam podem definir seu comportamento por casamento de padrões. A ausência de um valor deixa de depender de uma convenção informal, como o uso de uma string vazia para todos os casos.
+
+Gleam também oferece tipos opacos, cujos construtores não ficam disponíveis fora do módulo que os define \cite{gleamopaque2026}. Outros módulos utilizam funções públicas para criar ou transformar os valores. Esse recurso permite separar a interface de utilização de uma estrutura dos detalhes de sua representação interna.
+
+A combinação desses mecanismos permite modelar os dados do domínio e estabelecer relações entre as partes do programa. Em aplicações interativas, isso inclui representar o estado, os acontecimentos reconhecidos, os resultados de operações e as configurações dos componentes. A modelagem por tipos fornece, assim, parte do vocabulário utilizado para descrever o comportamento da aplicação.

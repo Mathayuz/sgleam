@@ -35,7 +35,7 @@ fn success(source: &str, number_mode: bool) {
 }
 
 #[test]
-fn task_main_simulates_web_sequence_without_io() {
+fn task_main_runs_without_native_http_io() {
     for number_mode in [false, true] {
         success(include_str!("../../examples/task_web.gleam"), number_mode);
     }
@@ -59,13 +59,15 @@ fn function_return_is_not_mistaken_for_task_main() {
 }
 
 #[test]
-fn unknown_main_request_fails_instead_of_doing_real_io() {
+fn explicit_fake_rejects_unknown_request_without_io() {
     let (_, output) = run(
         r#"
-import sgleam/task.{type Task}
-pub fn main() -> Task(Int) {
-  use _ <- task.post("https://unknown.invalid", task.empty_body())
-  task.done(0)
+import sgleam/task
+import sgleam/task/fake
+pub fn main() {
+  let program = task.post("https://unknown.invalid", task.empty_body(), task.done)
+  let _ = fake.messages(program, [])
+  Nil
 }
 "#,
         false,
@@ -74,6 +76,21 @@ pub fn main() -> Task(Int) {
     assert!(
         String::from_utf8_lossy(&output.stdout).contains("unexpected request")
             || String::from_utf8_lossy(&output.stderr).contains("unexpected request")
+    );
+}
+
+#[test]
+fn native_task_main_delivers_network_error_without_a_web_host() {
+    success(
+        r#"
+import sgleam/task.{type Task}
+pub fn main() -> Task(Int) {
+  use response <- task.get("https://unknown.invalid")
+  let assert Error(task.NetworkError) = response
+  task.done(0)
+}
+"#,
+        false,
     );
 }
 

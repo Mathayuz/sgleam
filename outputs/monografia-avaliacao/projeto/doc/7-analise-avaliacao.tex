@@ -1,0 +1,292 @@
+Este capítulo analisa as decisões de projeto e apresenta as evidências técnicas de atendimento aos objetivos do trabalho e os resultados da avaliação com estudantes. A discussão considera a API de componentes, as duas interfaces de aplicação, a integração com o Sgleam e o SimpleCode e os testes automatizados, além das percepções registradas em questionário. Ao final, são examinadas as limitações de escopo e as possibilidades de continuidade da biblioteca.
+
+\subsection{Análise da solução e das decisões de projeto}
+
+A organização MVU estabelece responsabilidades distintas
+para a representação do estado, sua atualização e a
+descrição da interface. Na SHOW, o modelo reúne os dados
+da aplicação, a função \texttt{update} define como esses
+dados são transformados e a função \texttt{view} descreve
+o que deve ser apresentado. Os componentes associam
+interações a mensagens, que são encaminhadas à atualização.
+Essa organização permite acompanhar como uma ação do
+usuário resulta em uma mudança de estado e, posteriormente,
+em uma nova apresentação.
+
+A concentração das transformações em \texttt{update}
+também facilita a identificação das regras da aplicação.
+Em um formulário, por exemplo, a alteração de um campo
+produz uma mensagem que informa o novo valor. A decisão
+de armazená-lo, validá-lo ou modificar outros dados
+relacionados pertence à atualização.
+
+A API de componentes segue um padrão recorrente de
+criação, configuração e finalização. Depois de conhecer
+esse padrão em um botão, o programador encontra uma
+organização semelhante ao construir campos e agrupamentos.
+Essa regularidade reduz a variedade de convenções da API
+e permite apresentar novos componentes a partir de uma
+estrutura já utilizada nos exemplos anteriores.
+
+A distinção entre \texttt{SimpleApp} e \texttt{App}
+permite introduzir os recursos da biblioteca em etapas.
+Uma aplicação inicial pode utilizar apenas um modelo
+inteiro e mensagens que representem operações sobre
+esse valor. Aplicações posteriores podem acrescentar
+tipos compostos, formulários e mensagens que transportem
+dados. Quando há necessidade de operações externas,
+as tarefas permitem descrevê-las mantendo seu retorno
+integrado ao processamento de mensagens.
+
+Os tipos genéricos estabelecem uma relação entre os
+componentes e as mensagens aceitas pela aplicação.
+Uma descrição do tipo \texttt{Element(Msg)}, por exemplo,
+associa seus comportamentos a mensagens compatíveis
+com \texttt{Msg}. Essa relação permite detectar
+incompatibilidades de tipos durante a compilação e
+explicita quais dados podem circular entre a interface
+e a atualização. Ela não substitui, entretanto,
+a verificação das entradas recebidas do ambiente externo.
+
+A separação entre eventos externos e mensagens tipadas
+complementa essa organização. O navegador encaminha
+identificadores e valores simples, enquanto a biblioteca
+mantém os tratadores responsáveis por convertê-los em
+mensagens. A interpretação do protocolo fica concentrada
+na camada de entrada. Assim, o código da aplicação pode
+utilizar mensagens como \texttt{Incrementar} ou
+\texttt{AlterarNome}, que expressam ações do problema
+tratado, sem interpretar diretamente os dados enviados
+pelo hospedeiro.
+
+A utilização do Sgleam e do SimpleCode aproveita a
+infraestrutura de execução e apresentação desses projetos.
+A SHOW fornece a descrição da interface e a coordenação
+de suas atualizações, enquanto as demais camadas oferecem
+os mecanismos necessários à interação com o ambiente.
+Essa divisão permite desenvolver a biblioteca sobre
+a infraestrutura existente, mas exige compatibilidade
+entre os contratos utilizados pelos projetos.
+
+\subsection{Verificação técnica}
+
+A verificação técnica busca mostrar que a implementação
+apresenta os comportamentos descritos no
+Capítulo~\ref{cap:biblioteca}. Foram consideradas as
+seguintes propriedades:
+
+\begin{enumerate}
+\item uma aplicação apresenta a visualização do modelo inicial e reapresenta a interface após o processamento das mensagens; na SimpleApp, eventos disponíveis podem ser agrupados antes da próxima apresentação, enquanto na App a atualização ocorre individualmente
+\item um evento recebido do hospedeiro é convertido na
+mensagem associada ao tratador da interface apresentada
+mais recentemente;
+\item as mensagens produzidas por tarefas são processadas
+em ordem de chegada e aplicadas ao modelo mais recente;
+\item a condição de encerramento (\texttt{stop\_when}) é
+verificada para o modelo inicial e para os modelos
+atualizados, e a execução termina depois da apresentação
+final;
+\item grupos de opções produzem mensagens tipadas,
+admitem a ausência de seleção e são independentes entre si;
+\item as tarefas \texttt{Get}, \texttt{Post} e
+\texttt{WakeUp}, inclusive compostas, produzem as mensagens
+esperadas, e pedidos sem resposta prevista resultam em erro;
+\item a biblioteca funciona no hospedeiro web, isto é,
+no Sgleam compilado para WebAssembly e executado pelo
+SimpleCode.
+\end{enumerate}
+
+Cada propriedade é verificada por testes automatizados
+que compilam e executam programas que utilizam a SHOW.
+Nos testes do motor do Sgleam, o hospedeiro é substituído
+por uma simulação que fornece eventos predefinidos e
+registra o HTML apresentado. Nos testes do SimpleCode,
+aplicações de exemplo são executadas pelo mesmo
+\textit{worker} utilizado no navegador, recebendo cliques
+e entradas de texto e devolvendo as visualizações
+produzidas. A Tabela~\ref{tab:verificacao} relaciona as
+propriedades aos testes que as verificam.
+
+\begin{table}[H]
+\centering
+\caption{Propriedades verificadas e testes correspondentes}
+\label{tab:verificacao}
+\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.4cm} >{\raggedright\arraybackslash}p{7cm} >{\raggedright\arraybackslash}p{5cm}}
+\hline
+\textbf{Propriedade} & \textbf{Testes} & \textbf{Projeto} \\
+\hline
+1, 2 & contador com \texttt{SimpleApp}; processamento de
+eventos com os tratadores da última apresentação;
+fila de eventos vazia & Sgleam (motor) e SimpleCode \\
+3 & ordem das mensagens produzidas por tarefas & Sgleam (motor) \\
+4 & \texttt{stop\_when} no modelo inicial e nos atualizados;
+retorno ao REPL depois da apresentação final & Sgleam (motor) e SimpleCode \\
+5 & grupos de opções & Sgleam (motor) e SimpleCode \\
+6 & aplicações de exemplo com \texttt{Get}, \texttt{Post}
+e \texttt{WakeUp}; cenários de tarefas pela linha de comando;
+pedidos desconhecidos & Sgleam (motor e linha de comando)
+e SimpleCode \\
+7 & aplicações de exemplo no \textit{worker} web;
+exemplo completo com dados do Campeonato Brasileiro
+executado em WebAssembly & SimpleCode e Sgleam (WebAssembly) \\
+\hline
+\end{tabular}
+\fonte{Elaboração própria.}
+\end{table}
+
+Todos os testes foram executados com sucesso:
+12 testes do Sgleam (5 sobre aplicações e tarefas,
+1 sobre grupos de opções, 5 sobre a execução de tarefas
+pela linha de comando e 1 com o exemplo completo em
+WebAssembly) e 7 testes ponta a ponta no SimpleCode.
+Os demais testes do Sgleam, assim como os demais testes
+do SimpleCode relativos ao Sgleam, também foram executados
+sem falhas, indicando que a
+integração da biblioteca não alterou o comportamento
+existente. O código está disponível no ramo
+\texttt{tcc} dos repositórios
+\url{https://github.com/Mathayuz/sgleam} e
+\url{https://github.com/Mathayuz/simplecode}.
+
+O exemplo do Campeonato Brasileiro (\texttt{app\_brasileirao.gleam}) também permite relacionar a verificação ao projeto sistemático de programas apresentado na fundamentação. A lógica de classificação pode ser examinada por meio de exemplos de entrada e classificação esperada; \texttt{update} pode ser exercitada com mensagens e modelos conhecidos; e a saída de \texttt{view} pode ser inspecionada para verificar as informações representadas. Essas três frentes retomam o procedimento ilustrado pelo contador na Subseção~\ref{subsec:exemplos-show}, agora com dados e estados mais elaborados.
+
+Alguns aspectos não são cobertos por essa verificação.
+Os testes de tarefas utilizam um interpretador controlado que devolve respostas predefinidas. Assim, a verificação cobre a descrição, a composição e o encaminhamento dos resultados como mensagens, mas não mede operações de rede ou temporizadores reais. A preservação do foco e da posição do cursor durante as atualizações da interface também não foi objeto de um teste automatizado específico.
+
+
+
+\subsection{Avaliação com estudantes}
+\label{subsec:avaliacao-estudantes}
+
+A avaliação com estudantes complementou a verificação técnica com informações sobre a percepção de uso da SHOW na disciplina de Programação Funcional da UEM. O questionário foi aplicado após uma aula prática com duração total de uma hora e quarenta minutos, incluindo o preenchimento do formulário. Foram analisadas 16 respostas, registradas em 24 de novembro de 2026. Esse número corresponde aos respondentes; a base não informa o total de presentes e, portanto, não permite calcular a taxa de resposta.
+
+O instrumento reuniu oito afirmações, organizadas em três grupos: utilização da biblioteca, visualização das interfaces e utilidade na disciplina. Cada afirmação foi avaliada em uma escala de 1 a 5, de \textit{discordo totalmente} a \textit{concordo totalmente}, respectivamente. Havia também três campos para comentários adicionais, um por grupo. Todos os respondentes preencheram os oito itens, totalizando 128 avaliações numéricas, sem omissões. A análise foi descritiva, considerando as distribuições e medianas por item. As notas 4 e 5 foram agrupadas como concordância para facilitar a comparação, sem compor um índice geral de usabilidade ou de aprendizagem.
+
+A Tabela~\ref{tab:avaliacao-estudantes} apresenta as contagens e medianas. Os códigos U1 a U3 identificam os itens de utilização; V1 e V2, os de visualização; e D1 a D3, os de utilidade na disciplina. A Figura~\ref{fig:avaliacao-estudantes} compara as distribuições, mantendo visíveis também as avaliações mais baixas.
+
+\begin{table}[htbp]
+\centering
+\caption{Respostas à avaliação da SHOW ($n=16$ por item)}
+\label{tab:avaliacao-estudantes}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}l >{\raggedright\arraybackslash}p{6.9cm} rrrrr r r@{}}
+\toprule
+ & & \multicolumn{5}{c}{Nota (contagem)} & & \\
+\cmidrule(lr){3-7}
+\textbf{Item} & \textbf{Afirmação (síntese)} & \textbf{1} & \textbf{2} & \textbf{3} & \textbf{4} & \textbf{5} & \textbf{Mediana} & \textbf{4 ou 5} \\
+\midrule
+U1 & Clareza da relação entre modelo, apresentação e atualização & 0 & 0 & 1 & 6 & 9 & 5 & 15/16 \\
+U2 & Facilidade de utilizar os componentes para construir interfaces & 0 & 1 & 4 & 6 & 5 & 4 & 11/16 \\
+U3 & Facilidade de associar eventos às mensagens da aplicação & 0 & 1 & 1 & 5 & 9 & 5 & 14/16 \\
+\midrule
+V1 & Clareza da visualização do resultado do programa & 0 & 0 & 1 & 2 & 13 & 5 & 15/16 \\
+V2 & Facilidade de observar o efeito das alterações no código sobre a interface & 0 & 1 & 1 & 4 & 10 & 5 & 14/16 \\
+\midrule
+D1 & Criação de interfaces aplicando o processo de projeto de funções & 0 & 0 & 1 & 1 & 14 & 5 & 15/16 \\
+D2 & Atividades da disciplina mais interessantes com a SHOW & 0 & 0 & 1 & 4 & 11 & 5 & 15/16 \\
+D3 & Interesse em utilizar a SHOW em futuras turmas & 1 & 0 & 1 & 2 & 12 & 5 & 14/16 \\
+\bottomrule
+\end{tabular}
+\fonte{Elaboração própria a partir das respostas ao formulário de avaliação.}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\caption{Distribuição das notas por item da avaliação da SHOW}
+\label{fig:avaliacao-estudantes}
+\input{fig/avaliacao-estudantes.tikz}
+\fonte{Elaboração própria a partir das 16 respostas ao formulário. Os códigos correspondem aos itens da Tabela~\ref{tab:avaliacao-estudantes}; os números nas barras indicam contagens. A escala vai de 1 (discordo totalmente) a 5 (concordo totalmente).}
+\end{figure}
+
+No grupo de utilização, 15 dos 16 respondentes concordaram com a clareza da relação entre modelo, apresentação e atualização (U1), e 14 concordaram com a facilidade de associar eventos a mensagens (U3). A facilidade de utilização dos componentes (U2) apresentou a menor concentração de concordância: 11 de 16 respostas, ou 68,8\%, com mediana 4. Nesse item, houve quatro notas 3 e uma nota 2. Essa distribuição sugere que a utilização da API merece atenção no material de apoio e na apresentação gradual dos componentes, embora o questionário não permita identificar as causas dessas avaliações.
+
+Quanto à visualização, 15 de 16 respondentes concordaram que a interface permitiu visualizar com clareza o resultado do programa (V1), incluindo 13 notas 5. A facilidade de observar como as alterações no código modificavam a interface (V2) recebeu 14 notas 4 ou 5. Esses resultados são compatíveis com a proposta de tornar observável o comportamento dos programas, mas expressam a percepção dos respondentes, sem medir diretamente sua capacidade de explicar ou modificar esse comportamento.
+
+No grupo de utilidade na disciplina, o item sobre aplicar o processo de projeto de funções à criação de interfaces (D1) recebeu 14 notas 5 e uma nota 4. O item sobre tornar as atividades mais interessantes (D2) também reuniu 15 notas 4 ou 5. Já o interesse na utilização da SHOW em futuras turmas (D3) recebeu 14 notas 4 ou 5, uma nota 3 e uma nota 1. Assim, houve predomínio de concordância, mas o interesse em usos futuros não foi unânime. As três perguntas abertas tiveram, cada uma, 15 campos vazios e uma resposta \textit{Não}, sem comentários que permitissem aprofundar as razões das notas atribuídas.
+
+Os resultados oferecem evidências iniciais de aceitação da proposta pelos respondentes e apontam a facilidade de utilização dos componentes como um aspecto a investigar. Seu alcance é limitado ao grupo que respondeu ao formulário e às condições dessa aula. O questionário registra autorrelatos e não inclui medidas de desempenho ou comparação antes e depois do uso; a base também não contém um grupo de comparação. Portanto, as notas não permitem afirmar que a SHOW tenha causado melhora na aprendizagem.
+
+\subsection{Limitações}
+
+O conjunto de componentes da SHOW atende situações
+básicas de apresentação, entrada de dados e seleção.
+Entretanto, ele não abrange todos os controles encontrados
+em aplicações web. Interfaces que dependam de componentes
+mais específicos podem exigir a criação de novos elementos
+ou a ampliação das propriedades dos componentes existentes.
+
+A organização visual é oferecida principalmente por
+linhas e colunas. Ainda não há uma API geral para temas,
+espaçamento, responsividade ou personalização de estilos.
+Essa delimitação mantém reduzido o conjunto inicial
+de configurações, mas restringe o controle sobre a
+aparência e a adaptação da interface a diferentes
+tamanhos de tela.
+
+O funcionamento da solução depende da integração com
+o Sgleam e o SimpleCode. Alterações no formato dos
+eventos, na geração da apresentação ou nos mecanismos
+de comunicação podem exigir ajustes entre essas camadas.
+Além disso, o processamento precisa respeitar os limites
+da fila de eventos e manter a correspondência entre
+os identificadores recebidos e os tratadores associados
+à interface apresentada.
+
+As tarefas HTTP e de temporização são verificadas com respostas controladas, conforme o escopo do interpretador utilizado. A cada renderização, a SHOW gera novamente a descrição HTML e o dicionário de tratadores. Embora o SimpleCode utilize o `morphdom` para atualizar a interface sem substituir integralmente seus elementos, a geração dessas estruturas ainda pode representar um custo em aplicações maiores. Esse custo não foi avaliado neste trabalho.
+
+Neste trabalho, a expressão aplicação de página única
+refere-se à atualização da interface dentro de uma mesma
+página. O escopo apresentado não inclui mecanismos
+próprios de roteamento, integração com o histórico
+de navegação ou uma estrutura específica para organizar
+múltiplas telas. Aplicações que necessitem desses recursos dependem de mecanismos adicionais. A SHOW também não fornece, por si só, hospedagem, persistência em banco de dados ou infraestrutura de servidor: tais serviços pertencem a camadas externas à biblioteca de interface.
+
+
+
+\subsection{Trabalhos futuros}
+
+Entre as possibilidades de continuidade está a ampliação dos interpretadores de tarefas, de modo a associar as descrições de pedidos HTTP e temporizadores a operações concretas do hospedeiro. Outra possibilidade é ampliar o suporte da SHOW para a construção de aplicações desktop, o que motivou o requisito de componentes independentes de plataforma (Seção~\ref{subsec:requisitos}).
+Isso envolve investigar como executar e apresentar
+as interfaces em uma janela própria, além de definir
+os mecanismos de inicialização, encerramento e
+distribuição da aplicação nesse ambiente.
+
+A separação entre a descrição da interface e sua
+apresentação oferece um ponto de partida para essa
+evolução. Uma integração desktop poderá procurar
+preservar as funções de modelo, atualização e
+visualização, concentrando as adaptações na comunicação
+com o hospedeiro. Será necessário examinar quais partes
+da integração atual podem ser reutilizadas e quais
+dependem especificamente do ambiente web utilizado.
+
+Outra possibilidade é ampliar o conjunto de componentes
+e suas opções de apresentação. Novos controles poderão
+ser incorporados conforme as necessidades das aplicações
+desenvolvidas com a biblioteca. Uma API de estilos também
+poderá oferecer configurações de espaçamento, alinhamento
+e temas, mantendo simples a construção de interfaces
+que utilizem apenas as opções básicas.
+Também poderão ser investigados mecanismos de navegação
+entre telas e a hospedagem das aplicações desenvolvidas
+pelos estudantes, com acesso a banco de dados.
+
+O material de apoio poderá ser ampliado com aplicações
+comentadas que apresentem os recursos de forma gradual.
+Um conjunto de exemplos pode partir de um contador,
+introduzir modelos compostos e, em seguida, explorar
+formulários e operações externas. A explicação das
+mudanças entre esses exemplos permitirá mostrar por
+que cada recurso é introduzido e como ele participa
+do ciclo de atualização.
+
+Esses exemplos também poderão abordar interfaces com
+diferentes estados, como formulários em edição,
+operações em andamento e apresentação de resultados.
+Tais situações permitem demonstrar como tipos,
+mensagens e funções podem representar o comportamento
+da aplicação de maneira explícita.
+
+Outra frente de investigação é analisar o custo de gerar novamente a descrição HTML e o dicionário de tratadores em interfaces maiores, bem como examinar a acessibilidade dos componentes e a preservação do foco durante as atualizações. Esses aspectos podem orientar melhorias técnicas sem alterar a separação entre modelo, atualização e apresentação.

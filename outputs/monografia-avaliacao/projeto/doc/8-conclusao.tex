@@ -1,0 +1,30 @@
+Este trabalho apresentou a SHOW, uma biblioteca educativa desenvolvida em Gleam e integrada ao Sgleam para a construção de aplicações web interativas. A solução adapta a organização Model-View-Update ao ambiente de ensino, permitindo descrever o estado por valores imutáveis, representar interações por mensagens e construir a interface por meio de funções. Com isso, foram reunidos recursos para a criação de aplicações de página única sem exigir que o estudante manipule diretamente o HTML ou a API do navegador.
+
+O objetivo geral de projetar, implementar e verificar tecnicamente a biblioteca foi atendido no escopo estabelecido para o trabalho. A Tabela~\ref{tab:objetivos-conclusao} retoma os quatro objetivos específicos e indica onde são apresentadas as evidências correspondentes.
+
+\begin{table}[H]
+\centering
+\caption{Atendimento aos objetivos específicos do trabalho}
+\label{tab:objetivos-conclusao}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{>{\raggedright\arraybackslash}p{4.7cm} >{\raggedright\arraybackslash}p{1.7cm} >{\raggedright\arraybackslash}p{7.4cm}}
+\hline
+\textbf{Objetivo específico} & \textbf{Situação} & \textbf{Evidências na monografia} \\
+\hline
+Definir uma API para a construção e a composição de componentes de interface. & Atingido & Representação dos componentes, construção por \texttt{new}/configuração/\texttt{done} e composição de elementos na Subseção~\ref{subsec:componentes-show}; utilização dos componentes nas aplicações da Subseção~\ref{subsec:exemplos-show}. \\
+Implementar o ciclo de aplicações simples e de aplicações com tarefas. & Atingido & Contratos de \texttt{SimpleApp} e \texttt{App} na Subseção~\ref{subsec:organizacao-show}; processamento de mensagens na Subseção~\ref{subsec:execucao-show} e representação e composição de tarefas na Subseção~\ref{subsec:tarefas-show}. \\
+Integrar a SHOW ao Sgleam e ao SimpleCode e verificar a apresentação e o tratamento das interações por testes automatizados. & Atingido & Comunicação com o hospedeiro na Subseção~\ref{subsec:integracao-show}; verificação automatizada do funcionamento no Capítulo~\ref{cap:analise}. \\
+Desenvolver aplicações demonstrativas que utilizem os componentes e as duas interfaces de aplicação. & Atingido & Contador, grupos de opções, formulário e exemplos com tarefas na Subseção~\ref{subsec:exemplos-show}; aplicação do Campeonato Brasileiro e verificações correspondentes no Capítulo~\ref{cap:analise}. \\
+\hline
+\end{tabular}
+\fonte{Elaboração própria.}
+\end{table}
+
+A definição da API resultou em um conjunto de componentes tipados que podem ser combinados em interfaces maiores por meio de linhas e colunas. A organização das aplicações em \texttt{SimpleApp} e \texttt{App} permitiu expressar, respectivamente, transformações locais do estado e transições que também descrevem tarefas. Em ambos os casos, as mensagens permanecem como a entrada da função de atualização, preservando a separação entre o comportamento da aplicação e os mecanismos de apresentação.
+
+A integração com o Sgleam e o SimpleCode conectou essa representação funcional à interface apresentada no navegador. Os testes automatizados descritos no Capítulo~\ref{cap:analise} verificaram o encaminhamento dos eventos, as atualizações do modelo e a execução dos exemplos nos ambientes considerados. Nas aplicações que utilizam tarefas, as consultas e as operações de espera são representadas por dados, e os resultados utilizados na verificação são fornecidos por um interpretador controlado. Essa distinção delimita a evidência técnica apresentada para o processamento de tarefas.
+
+A avaliação após uma aula prática, com 16 respostas de estudantes, apresentada na Subseção~\ref{subsec:avaliacao-estudantes}, acrescentou evidências sobre a percepção de uso da biblioteca na disciplina. Em sete dos oito itens, pelo menos 14 respondentes atribuíram nota 4 ou 5; no item sobre a facilidade de utilizar os componentes, foram 11, com mediana 4. As respostas indicam uma recepção predominantemente positiva da visualização das interfaces e da utilidade da proposta, ao mesmo tempo que sugerem investigar dificuldades de utilização da API e aperfeiçoar os exemplos e o material de apoio. Esses resultados se restringem aos autorrelatos do grupo avaliado e não demonstram ganho de aprendizagem atribuível à SHOW.
+
+Por fim, sintetizando, a SHOW amplia as possibilidades de programação interativa no Sgleam ao permitir que atividades antes concentradas em imagens também utilizem campos, seleções e formulários, oferecendo novas possibilidades de atividades para os estudantes da disciplina de Programação Funcional da Universidade Estadual de Maringá. A separação model-view-update mantém as regras da aplicação em funções que podem ser examinadas e testadas independentemente da apresentação, e os testes automatizados verificaram o fluxo de eventos e a integração com o ambiente web nos cenários considerados, enquanto a execução de tarefas foi demonstrada com respostas simuladas.
