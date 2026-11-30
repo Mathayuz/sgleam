@@ -1,20 +1,49 @@
+## Sumário
+
+- Contextualização
+- Objetivos
+- Desenvolvimento
+- Resultados
+- Conclusão
+- Limitações e Trabalhos Futuros
+
+# Contextualização
+
 ## Ensino de programação e projeto de funções
 
 Aprender a programar envolve **analisar problemas, representar informações e organizar soluções**.
 
-Felleisen et al. (2018) propõem um projeto sistemático que relaciona a representação dos dados, o propósito das funções, os exemplos e a construção gradual do programa.
+Felleisen et al. (2018) propõem um projeto sistemático que relaciona a representação dos dados, o propósito das funções, os exemplos e a construção gradual do programa. \pause
 
-- Identificar os dados que representam o problema.
-- Especificar funções e elaborar exemplos.
-- Implementar, verificar e revisar a solução.
+- Identificar os dados que representam o problema. \pause
+- Especificar funções e elaborar exemplos. \pause
+- Implementar, verificar e revisar a solução. \pause
+
+A disciplina de Programação Funcional da UEM é baseada nessa abordagem.
 
 ## Programas interativos no ensino
 
 Felleisen et al. (2009) apresentam uma infraestrutura para que os estudantes possam construir programas interativos utilizando programação funcional.
 
-Hundhausen e Brown (2007) observaram menos erros sintáticos e semânticos nas condições com feedback visual da execução, em comparação à condição sem feedback.
+O desenvolvimento de programas visuais despertam maior motivação e engajamento nos alunos.
 
 **Proposta da SHOW:** oferecer um contexto interativo, por meio de intefaces gráficas, para aplicar conceitos de programação funcional e observar seus resultados no aprendizado.
+
+## Sgleam e SimpleCode
+
+A SHOW está integrada a dois repositórios existentes.
+
+**Sgleam** (Student Gleam)
+
+- Ambiente voltado ao ensino de programação funcional com Gleam.
+- Integra compilação, execução, verificação e construção de programas interativos.
+
+**SimpleCode**
+
+- Editor web que integra o Sgleam.
+- Permite escrever e executar programas no navegador e apresentar seus resultados.
+
+**Sgleam é ambiente utilizado na disciplina de Programação Funcional da UEM.**
 
 ## A linguagem Gleam
 
@@ -31,21 +60,7 @@ Gleam é uma linguagem de programação **funcional, estaticamente tipada e comp
 ::::
 :::
 
-**Gleam é a linguagem utilizada na disciplina de Programação Funcional da UEM.**
-
-## Sgleam e SimpleCode
-
-A SHOW está integrada a dois repositórios existentes.
-
-**Sgleam** (Student Gleam)
-
-- Ambiente voltado ao ensino de programação funcional com Gleam.
-- Integra compilação, execução, verificação e construção de programas interativos.
-
-**SimpleCode**
-
-- Editor web que integra o Sgleam.
-- Permite escrever e executar programas no navegador e apresentar seus resultados.
+**O Gleam é uma linguagem simples, e por isso foi escolhida como base das ferramentas.**
 
 ## Contexto e problema
 
@@ -57,15 +72,27 @@ Os recursos disponíveis não incluíam a construção de interfaces gráficas p
 
 **A SHOW foi desenvolvida para incorporar esses componentes ao Sgleam, mantendo o foco nos conceitos de programação funcional.**
 
+# Objetivos
+
 ## Objetivos
 
-**Projetar, implementar e verificar a experiência com a SHOW.**
+**Objetivo principal:**
+
+- Projetar, implementar e verificar a experiência no apoio às práticas de programação funcional.
+
+**Objetivos específicos:**
 
 - **API e componentes:** definir a construção e composição de interfaces.
 - **Execução e tarefas:** implementar aplicações com tarefas descritas como dados.
 - **Integração e testes:** integrar ao Sgleam e ao SimpleCode e verificar interfaces e eventos.
 - **Exemplos:** demonstrar componentes, aplicações e consultas externas.
 - **Avaliação com estudantes:** analisar a percepção de uso da biblioteca na disciplina.
+
+# Desenvolvimento
+
+## Uso de IA
+
+Declaração
 
 ## Exemplo: Contador
 
@@ -294,11 +321,11 @@ A função \texttt{apply} combina o tratador localizado com o evento recebido.
 \begingroup
 \small
 
-| Tratador | Evento recebido | Resultado |
+| Evento recebido | Tratador | Resultado |
 |---|---|---|
-| \texttt{Constant(mensagem)} | \texttt{NoValue} | \texttt{Ok(mensagem)} |
-| \texttt{FromString(f)} | \texttt{StringValue(texto)} | \texttt{Ok(f(texto))} |
-| \texttt{FromBool(f)} | \texttt{BoolValue(valor)} | \texttt{Ok(f(valor))} |
+| \texttt{NoValue} | \texttt{Constant(mensagem)} | \texttt{Ok(mensagem)} |
+| \texttt{StringValue(texto)} | \texttt{FromString(f)} | \texttt{Ok(f(texto))} |
+| \texttt{BoolValue(valor)} | \texttt{FromBool(f)} | \texttt{Ok(f(valor))} |
 | Qualquer outra combinação | | \texttt{Error(Nil)} |
 
 \endgroup
@@ -372,9 +399,16 @@ O ciclo também pode encerrar por uma **condição de parada**, mantendo a apres
 
 ## Representação e composição de tarefas
 
-Uma tarefa guarda a operação e o que fazer com seu resultado.
+Uma tarefa descreve uma operação externa ao programa.
 
-Recorte do tipo \texttt{Task(a)}:
+~~~gleam
+fn consultar(url: String) -> Task(Msg) {
+  use resultado <- task.get(url)
+  task.done(ConsultaConcluida(resultado))
+}
+~~~
+
+Tarefa do tipo Get:
 
 ~~~gleam
 Get(
@@ -383,14 +417,7 @@ Get(
 )
 ~~~
 
-A continuação pode produzir a mensagem que volta à aplicação:
-
-~~~gleam
-fn consultar(url: String) -> Task(Msg) {
-  use resultado <- task.get(url)
-  task.done(ConsultaConcluida(resultado))
-}
-~~~
+A continuação pode produzir a mensagem que volta à aplicação.
 
 \texttt{Post} e \texttt{WakeUp} seguem a mesma organização. \texttt{then} encadeia tarefas.
 
@@ -409,6 +436,8 @@ fake.run_messages(consultar(url), [
   fake.GetResponse(url, Ok("Conteúdo predefinido")),
 ])
 ~~~
+
+# Resultados
 
 ## Verificação técnica
 
@@ -459,7 +488,21 @@ Predomínio de concordância quanto à clareza do resultado e à observação da
 
 As respostas sugerem aceitação da proposta.
 
-## Limitações e continuidade
+# Conclusão
+
+## Conclusão
+
+A SHOW amplia as atividades interativas possíveis no Sgleam com componentes para entrada de dados, seleção de opções e apresentação de informações. \pause
+
+A API mantém o estado, as mensagens e as funções no centro da construção da aplicação, relacionando o uso da biblioteca com os conceitos de programação funcional estudados na disciplina. \pause
+
+A avaliação com os alunos indicou uma recepção predominantemente favorável à proposta, com interesse em utilizar a biblioteca em atividades da disciplina. \pause
+
+Embora os resultados estejam restritos à aula realizada, a implementação e a avaliação oferecem uma base para aperfeiçoar a SHOW e continuar investigando o uso de interfaces gráficas no ensino de programação funcional. \pause
+
+# Limitações e Trabalhos Futuros
+
+## Limitações e Trabalhos Futuros
 
 ::: {.columns}
 :::: {.column width="48%"}
@@ -478,16 +521,6 @@ As respostas sugerem aceitação da proposta.
 - Investigar em maior escala a acessibilidade, desempenho e uso em novas atividades.
 ::::
 :::
-
-## Conclusão
-
-A SHOW amplia as atividades interativas possíveis no Sgleam com componentes para entrada de dados, seleção de opções e apresentação de informações.
-
-A API mantém o estado, as mensagens e as funções no centro da construção da aplicação, relacionando o uso da biblioteca com os conceitos de programação funcional estudados na disciplina.
-
-A avaliação com os alunos indicou uma recepção predominantemente favorável à proposta, com interesse em utilizar a biblioteca em atividades da disciplina.
-
-Embora os resultados estejam restritos à aula realizada, a implementação e a avaliação oferecem uma base para aperfeiçoar a SHOW e continuar investigando o uso de interfaces gráficas no ensino de programação funcional.
 
 ## Obrigado
 
