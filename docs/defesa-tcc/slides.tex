@@ -663,56 +663,6 @@ composição.
 \end{itemize}
 \end{frame}
 
-\begin{frame}[fragile]{Tratadores e valores dos eventos}
-\begingroup
-\fvset{fontsize=\small}
-
-\begin{columns}[T]
-\begin{column}{0.53\linewidth}
-\textbf{O tratador permanece no programa.}
-
-\begin{Shaded}
-\begin{Highlighting}[]
-\KeywordTok{pub} \KeywordTok{opaque} \KeywordTok{type} \DataTypeTok{Handler}\NormalTok{(msg) \{}
-  \DataTypeTok{Constant}\NormalTok{(msg)}
-  \DataTypeTok{FromString}\NormalTok{(}\KeywordTok{fn}\NormalTok{(}\DataTypeTok{String}\NormalTok{) }\OperatorTok{{-}\textgreater{}}\NormalTok{ msg)}
-  \DataTypeTok{FromBool}\NormalTok{(}\KeywordTok{fn}\NormalTok{(}\DataTypeTok{Bool}\NormalTok{) }\OperatorTok{{-}\textgreater{}}\NormalTok{ msg)}
-\NormalTok{\}}
-\end{Highlighting}
-\end{Shaded}
-
-Guarda uma mensagem pronta ou uma função que produz a mensagem.
-
-Exemplo: \texttt{Constant(Incrementar)}.
-\end{column}
-
-\begin{column}{0.43\linewidth}
-\textbf{O evento representa o valor recebido.}
-
-\begin{Shaded}
-\begin{Highlighting}[]
-\KeywordTok{pub} \KeywordTok{type} \DataTypeTok{Event}\NormalTok{ \{}
-  \DataTypeTok{NoValue}
-  \DataTypeTok{StringValue}\NormalTok{(}\DataTypeTok{String}\NormalTok{)}
-  \DataTypeTok{BoolValue}\NormalTok{(}\DataTypeTok{Bool}\NormalTok{)}
-\NormalTok{\}}
-\end{Highlighting}
-\end{Shaded}
-
-Representa uma interação sem valor adicional, com texto ou com booleano.
-
-Exemplo: um clique produz \texttt{NoValue}.
-\end{column}
-\end{columns}
-
-\vspace{\baselineskip}
-
-O identificador recebido permite localizar o\newline
-\texttt{Handler(msg)} no dicionário.
-
-\endgroup
-\end{frame}
-
 \begin{frame}{Casamento de padrões em apply}
 A função \texttt{apply} combina o tratador localizado com o evento
 recebido.
@@ -963,8 +913,7 @@ das mudanças na interface.
 \input{fig/resultados-utilidade.tikz}
 \end{center}
 
-As respostas sugerem aceitação da proposta. O interesse em futuras
-turmas \textbf{não foi unânime}.
+As respostas sugerem aceitação da proposta.
 \end{frame}
 
 \begin{frame}{Limitações e continuidade}
@@ -1009,17 +958,17 @@ componentes para entrada de dados, seleção de opções e apresentação de
 informações.
 
 A API mantém o estado, as mensagens e as funções no centro da construção
-da aplicação, permitindo relacionar o desenvolvimento de interfaces aos
-conceitos de programação funcional estudados na disciplina.
+da aplicação, relacionando o uso da biblioteca com os conceitos de
+programação funcional estudados na disciplina.
 
 A avaliação com os alunos indicou uma recepção predominantemente
 favorável à proposta, com interesse em utilizar a biblioteca em
 atividades da disciplina.
 
-Embora os resultados estejam restritos ao grupo e à oficina realizada, a
-implementação e a avaliação oferecem uma base para aperfeiçoar a SHOW e
-continuar investigando o uso de interfaces gráficas no ensino de
-programação funcional.
+Embora os resultados estejam restritos à aula realizada, a implementação
+e a avaliação oferecem uma base para aperfeiçoar a SHOW e continuar
+investigando o uso de interfaces gráficas no ensino de programação
+funcional.
 \end{frame}
 
 \begin{frame}{Obrigado}

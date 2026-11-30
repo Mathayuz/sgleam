@@ -287,51 +287,6 @@ Um agrupamento também produz um elemento, permitindo aninhar a composição.
 - Percurso recursivo da árvore de componentes.
 - Identificador no HTML associado ao tratador no dicionário.
 
-## Tratadores e valores dos eventos
-
-\begingroup
-\fvset{fontsize=\small}
-
-::: {.columns}
-:::: {.column width="53%"}
-**O tratador permanece no programa.**
-
-~~~gleam
-pub opaque type Handler(msg) {
-  Constant(msg)
-  FromString(fn(String) -> msg)
-  FromBool(fn(Bool) -> msg)
-}
-~~~
-
-Guarda uma mensagem pronta ou uma função que produz a mensagem.
-
-Exemplo: \texttt{Constant(Incrementar)}.
-::::
-:::: {.column width="43%"}
-**O evento representa o valor recebido.**
-
-~~~gleam
-pub type Event {
-  NoValue
-  StringValue(String)
-  BoolValue(Bool)
-}
-~~~
-
-Representa uma interação sem valor adicional, com texto ou com booleano.
-
-Exemplo: um clique produz \texttt{NoValue}.
-::::
-:::
-
-\vspace{\baselineskip}
-
-O identificador recebido permite localizar o\newline
-\texttt{Handler(msg)} no dicionário.
-
-\endgroup
-
 ## Casamento de padrões em apply
 
 A função \texttt{apply} combina o tratador localizado com o evento recebido.
@@ -502,7 +457,7 @@ Predomínio de concordância quanto à clareza do resultado e à observação da
 \input{fig/resultados-utilidade.tikz}
 \end{center}
 
-As respostas sugerem aceitação da proposta. O interesse em futuras turmas **não foi unânime**.
+As respostas sugerem aceitação da proposta.
 
 ## Limitações e continuidade
 
@@ -528,11 +483,11 @@ As respostas sugerem aceitação da proposta. O interesse em futuras turmas **n�
 
 A SHOW amplia as atividades interativas possíveis no Sgleam com componentes para entrada de dados, seleção de opções e apresentação de informações.
 
-A API mantém o estado, as mensagens e as funções no centro da construção da aplicação, permitindo relacionar o desenvolvimento de interfaces aos conceitos de programação funcional estudados na disciplina.
+A API mantém o estado, as mensagens e as funções no centro da construção da aplicação, relacionando o uso da biblioteca com os conceitos de programação funcional estudados na disciplina.
 
 A avaliação com os alunos indicou uma recepção predominantemente favorável à proposta, com interesse em utilizar a biblioteca em atividades da disciplina.
 
-Embora os resultados estejam restritos ao grupo e à oficina realizada, a implementação e a avaliação oferecem uma base para aperfeiçoar a SHOW e continuar investigando o uso de interfaces gráficas no ensino de programação funcional.
+Embora os resultados estejam restritos à aula realizada, a implementação e a avaliação oferecem uma base para aperfeiçoar a SHOW e continuar investigando o uso de interfaces gráficas no ensino de programação funcional.
 
 ## Obrigado
 
